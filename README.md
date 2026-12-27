@@ -32,7 +32,7 @@ Prefer these slimmer bars? Enable **Thin bars**.
 
 Found a bug or have an idea? Message **yayufi** on Discord or **Yayufi** in game.
 
-Enjoying Enemy Health? [Support my work](https://ko-fi.com/yayufi).
+Enjoying Enemy Health? [Support the project](https://ko-fi.com/yayufi).
 
 <details>
 <summary>Build and run locally</summary>
