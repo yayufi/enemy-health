@@ -420,6 +420,8 @@ final class TargetTracker
             NPCComposition form = ((NPC) actor).getTransformedComposition();
             String full = form == null ? "" : clean(form.getStringValue(ParamID.NPC_HP_NAME));
             if (!full.isEmpty()) return full;
+            // The game calls every NPC without a name "null", like the hidden one that holds a boat's health.
+            if ("null".equals(actor.getName())) return "";
         }
         return clean(actor.getName());
     }

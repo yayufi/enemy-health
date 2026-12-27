@@ -408,7 +408,7 @@ public class TargetTrackerTest
     {
         NPCComposition unnamed = mock(NPCComposition.class);
         when(unnamed.getId()).thenReturn(-1);
-        String[] unnameable = {null, "", "<col=ff0000></col>", "\u00a0"};
+        String[] unnameable = {null, "null", "", "<col=ff0000></col>", "\u00a0"};
         String[] names = {"New enemy", "\u2603 A name far too long for any health bar at any width"};
         for (String name : unnameable) odd(name, unnamed, false);
         for (String name : names) for (NPCComposition form : new NPCComposition[]{null, unnamed}) odd(name, form, true);
@@ -417,6 +417,28 @@ public class TargetTrackerTest
         when(npcs.getHealth(anyInt())).thenReturn(30);
         fight(npc("Cow"), 21);
         shows("-", "-", "Cow 21");
+    }
+
+    /** A boat's health is on a hidden NPC. The game gives NPCs without a name the text "null" instead. */
+    @Test public void aBoatIsNoEnemy()
+    {
+        NPC cow = npc("Cow"), boat = npc("null");
+        when(boat.getId()).thenReturn(NpcID.BOAT_HP_NPC_SMALL);
+        when(npcs.getHealth(anyInt())).thenReturn(30);
+        fight(boat, 30);
+        shows("-", "-", "-");
+        fight(cow, 21);
+        on(boat);
+        tracker.onHit(boat, 5, true);
+        tracker.update();
+        tracker.onDeath(boat);
+        tracker.update();
+        shows("-", "-", "Cow 21");
+        // Players can have any name.
+        Player other = mock(Player.class);
+        when(other.getName()).thenReturn("null");
+        fight(other, 21);
+        assertEquals("null", tracker.get(0).name);
     }
 
     /** Fights and kills an enemy without an ID, with every kind of maximum health and health bar. */
