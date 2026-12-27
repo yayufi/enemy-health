@@ -2,52 +2,42 @@
 
 **Shows the health of your current and previous enemies.** A clean, simple health bar that remembers who you were fighting.
 
-<p><img src="docs/Gauntlet.png" alt="A Crystalline Spider at 6/12 health in the Gauntlet, half its bar yellow from a hit of 6, with a defeated Crystalline Bat above it" width="765"></p>
+**Future-proof.** It reads enemies and their health bars straight from the game, so new monsters work the day they come out.
 
-- **Your current enemy** has the red name. When you switch, the one before it moves aside and keeps the health it had.
-- **Going back** to a previous enemy makes it the current one again.
-- **Hit a whole group** with a barrage and the other enemies you hit show up too.
-- **Recent damage** turns yellow for a moment, so you can see how much each hit took off.
+<p><img src="docs/Unicorn.png" alt="Fighting a Unicorn with a thick health bar at the top of the game showing 16/19, with the last hit of 3 in yellow" width="765"></p>
+
+The sword marks your current enemy, and the yellow depicts the most recent damage inflicted.
+
+Want to see more than one? Set **Enemies shown** to 2 or 3. The last enemies you fought stay on screen with the health you left them at, and so do the ones you barrage.
 
 ## Put it anywhere
 
-<p><img src="docs/Brutus.png" alt="Fighting Brutus with a wide health bar in the bottom left showing 49/58 and 84%" width="765"></p>
+<p><img src="docs/Gauntlet.png" alt="Thin health bars at the top of the Gauntlet: a Crystalline Spider at 6/12 health with a sword and a red name, and a defeated Crystalline Bat above it" width="765"></p>
 
-<p><img src="docs/White-Wolf-Mountain.png" alt="Three wolves side by side along the bottom of the game, the current White wolf on the right" width="765"></p>
+Prefer these slimmer bars? Enable **Thin bars**.
 
-Hold **Alt** and drag to move it. Hold **Alt** and right-click to put it back.
+<p><img src="docs/Brutus.png" alt="Fighting Brutus with a thin, wide health bar in the bottom left showing 49/58 and 84%" width="765"></p>
 
 <p><img src="docs/Barrage.png" alt="Barraging Greater Nechryaels in the Catacombs of Kourend, with three health bars in a row above the game frame and other overlays lined up to the right" width="765"></p>
 
 *Placed outside the game frame using the [Reframe](https://github.com/yayufi/reframe) plugin.*
 
-## Settings
-
-| Setting | What it does | Default |
-| --- | --- | --- |
-| **Enemies shown** | Your current enemy plus up to two others | 3 |
-| **Previous enemies** | Where the others go: Left, Right, Above or Below | Left |
-| **Show current health** | How much health is left | On |
-| **Show max health** | How much it has when full | On |
-| **Show percentage** | The health as a percentage | Off |
-| **Show recent damage** | The health an enemy just lost, in yellow | On |
-| **Fade timer** | How long an enemy stays after you leave it or it dies, 0 for no limit | 8 seconds |
-| **Bar width** | Longer bars leave more room for long names | 155 |
-| **Scale** | Makes everything bigger, text included | 100% |
-
 ## Good to know
 
 - **Using Opponent Information too?** Untick **Show opponent health overlay** in its settings so you don't see two health bars.
 - **A ~ before the health** means it's an estimate. For enemies with a lot of health, the game only shares a rough health bar.
+- **Brand new monsters** show a percentage until RuneLite knows their max health.
 
-## Feedback
+## Feedback and support
 
-Message `yayufi` on Discord or **Yayufi** in game.
+Found a bug or have an idea? Message **yayufi** on Discord or **Yayufi** in game.
+
+Enjoying Enemy Health? [Support my work](https://ko-fi.com/yayufi).
 
 <details>
 <summary>Build and run locally</summary>
 
-Use JDK 17 or 21. On Windows, run `Launch-Enemy-Health.cmd` to open the development client or `Test-Enemy-Health.cmd` to build and test without logging in.
+Use JDK 17 or 21. On Windows, run **Launch-Enemy-Health.cmd** to open the development client or **Test-Enemy-Health.cmd** to build and test without logging in.
 
 On Linux or macOS, run these from the project folder:
 

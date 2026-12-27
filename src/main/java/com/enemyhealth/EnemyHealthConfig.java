@@ -17,7 +17,7 @@ public interface EnemyHealthConfig extends Config
             + "Set to 1 to show only your current enemy.")
     default int enemiesShown()
     {
-        return TargetTracker.SLOTS;
+        return 1;
     }
 
     @ConfigItem(position = 1, keyName = "previousEnemies", name = "Previous enemies",
@@ -66,9 +66,17 @@ public interface EnemyHealthConfig extends Config
         return TargetTracker.DEFAULT_SECONDS;
     }
 
+    @ConfigItem(position = 7, keyName = "thinBars", name = "Thin bars",
+        description = "Use a slimmer bar with the name and health above it.<br>"
+            + "Your current enemy's name is red.")
+    default boolean thinBars()
+    {
+        return false;
+    }
+
     @Range(min = BarStyle.MIN_WIDTH, max = BarStyle.MAX_WIDTH)
     @Units(Units.PIXELS)
-    @ConfigItem(position = 7, keyName = "barWidth", name = "Bar width",
+    @ConfigItem(position = 8, keyName = "barWidth", name = "Bar width",
         description = "Make every health bar longer or shorter.<br>Longer bars leave more room for long names.")
     default int barWidth()
     {
@@ -77,10 +85,25 @@ public interface EnemyHealthConfig extends Config
 
     @Range(min = BarStyle.MIN_SCALE, max = BarStyle.MAX_SCALE)
     @Units(Units.PERCENT)
-    @ConfigItem(position = 8, keyName = "scale", name = "Scale",
+    @ConfigItem(position = 9, keyName = "scale", name = "Scale",
         description = "Make everything bigger, text included.<br>100%, 200% and 300% are the sharpest.")
     default int scale()
     {
         return BarStyle.MIN_SCALE;
+    }
+
+    // A blank line in the settings, to set the preview apart.
+    @ConfigItem(position = 10, keyName = "space", name = " ", description = "")
+    default Void space()
+    {
+        return null;
+    }
+
+    @ConfigItem(position = 11, keyName = "showPreview", name = "Show preview",
+        description = "Show made-up enemies while you move the bar or change its settings.<br>"
+            + "Real enemies take their place during a fight.")
+    default boolean showPreview()
+    {
+        return false;
     }
 }

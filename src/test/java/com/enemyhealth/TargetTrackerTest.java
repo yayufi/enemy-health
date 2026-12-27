@@ -403,6 +403,70 @@ public class TargetTrackerTest
         assertTrue(tracker.get(0).estimated);
     }
 
+    /** New enemies after a game update, and ones that are only half there while they appear or vanish. */
+    @Test public void enemiesWithMissingOrWrongInformationNeverBreakAnything()
+    {
+        NPCComposition unnamed = mock(NPCComposition.class);
+        when(unnamed.getId()).thenReturn(-1);
+        String[] unnameable = {null, "", "<col=ff0000></col>", "\u00a0"};
+        String[] names = {"New enemy", "\u2603 A name far too long for any health bar at any width"};
+        for (String name : unnameable) odd(name, unnamed, false);
+        for (String name : names) for (NPCComposition form : new NPCComposition[]{null, unnamed}) odd(name, form, true);
+        // The next normal enemy works as always.
+        tracker.clear();
+        when(npcs.getHealth(anyInt())).thenReturn(30);
+        fight(npc("Cow"), 21);
+        shows("-", "-", "Cow 21");
+    }
+
+    /** Fights and kills an enemy without an ID, with every kind of maximum health and health bar. */
+    private void odd(String name, NPCComposition form, boolean named)
+    {
+        NPC odd = npc(name);
+        when(odd.getId()).thenReturn(-1);
+        when(odd.getComposition()).thenReturn(form);
+        when(odd.getTransformedComposition()).thenReturn(form);
+        int[][] bars = {{-1, -1}, {0, 0}, {0, 30}, {1, 1}, {15, 30}, {30, 30}, {31, 30}, {-5, 30}, {5, 0}, {254, 255}};
+        for (Integer max : new Integer[]{null, 0, -1, 1, 30, 100_000})
+        {
+            when(npcs.getHealth(anyInt())).thenReturn(max);
+            for (int[] bar : bars)
+            {
+                tracker.clear();
+                when(odd.getHealthRatio()).thenReturn(bar[0]);
+                when(odd.getHealthScale()).thenReturn(bar[1]);
+                on(odd);
+                tracker.onHit(odd, 5, true);
+                tracker.update();
+                TargetTracker.Entry entry = tracker.get(0);
+                assertEquals(named && bar[1] > 0 && bar[0] >= 0 && bar[0] <= bar[1], entry != null);
+                draw(entry);
+                if (entry != null)
+                {
+                    assertTrue(entry.percent >= 0 && entry.percent <= 100);
+                    assertTrue(entry.health() >= 0 && entry.health() <= 1);
+                }
+                tracker.onDeath(odd);
+                tracker.update();
+                draw(tracker.get(0));
+            }
+        }
+    }
+
+    private static void draw(TargetTracker.Entry entry)
+    {
+        for (boolean thick : new boolean[]{false, true})
+        {
+            BarStyle style = new BarStyle(new EnemyHealthConfig()
+            {
+                @Override public boolean thinBars() { return !thick; }
+                @Override public boolean showPercentage() { return true; }
+            });
+            TargetTracker.Entry[] one = {entry};
+            assertNotNull(BarOverlay.paint(one, BarOverlay.fills(one, style, 0), style));
+        }
+    }
+
     @Test public void talkingToSomeoneShowsNothingAndLoggingOutForgets()
     {
         NPC banker = npc("Banker"), cow = npc("Cow");

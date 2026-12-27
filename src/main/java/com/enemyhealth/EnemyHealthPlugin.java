@@ -27,7 +27,8 @@ import net.runelite.client.ui.overlay.OverlayManager;
     internalName = "enemy-health",
     description = "Show the health of your current and previous enemies",
     tags = {
-        "enemy", "health", "hp", "hitpoints", "target", "opponent", "npc", "monster", "combat", "bar", "overlay"
+        "enemy", "health", "hp", "hitpoints", "target", "opponent", "npc", "monster", "boss", "combat", "damage",
+        "barrage", "bar", "overlay"
     }
 )
 public class EnemyHealthPlugin extends Plugin

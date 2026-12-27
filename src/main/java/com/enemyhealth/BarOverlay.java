@@ -6,6 +6,7 @@ import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
+import java.util.Objects;
 import net.runelite.api.Client;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -19,6 +20,12 @@ import static net.runelite.client.ui.overlay.OverlayManager.OPTION_CONFIGURE;
  */
 final class BarOverlay extends Overlay
 {
+    /** Made-up enemies for trying out the settings. The longest name comes first, so it always shows. */
+    private static final TargetTracker.Entry[] PREVIEW = {
+        new TargetTracker.Entry("Corrupted Scorpion", 38, 38, 100, false),
+        new TargetTracker.Entry("Giant spider", 5, 5, 100, false),
+        new TargetTracker.Entry("Goblin", 5, 5, 100, false)
+    };
     private final Client client;
     private final TargetTracker targets;
     private BarStyle style;
@@ -88,6 +95,8 @@ final class BarOverlay extends Overlay
     public Dimension render(Graphics2D g)
     {
         TargetTracker.Entry[] now = entries();
+        // Real enemies always come first, so the preview can't be mistaken for one in a fight.
+        if (style.preview && Arrays.stream(now).allMatch(Objects::isNull)) now = Arrays.copyOf(PREVIEW, now.length);
         Point[] fills = fills(now, style, client.getGameCycle());
         Dimension size = scaled();
         // Entries never change, so the same objects and fills mean the same picture.

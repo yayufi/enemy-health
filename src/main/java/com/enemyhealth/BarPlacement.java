@@ -44,7 +44,7 @@ final class BarPlacement
         if (frame.isEmpty()) return null;
         // With room above the game, put the current target over the minimap, ending at its right edge.
         if (frame.y >= height) return new Point(Math.max(0, frame.x + frame.width - width), frame.y - height);
-        // Otherwise stay at the top, beside the minimap. Three enemies just fit there in fixed mode.
+        // Otherwise stay at the top, beside the minimap. Two enemies fit there in fixed mode.
         int x = Math.max(frame.x, map.x - width), y = Math.max(frame.y, map.y);
         // In a narrow window, leave the game's action text in the top-left corner readable.
         return new Point(x, x < frame.x + ACTION_WIDTH ? y + ACTION_HEIGHT : y);

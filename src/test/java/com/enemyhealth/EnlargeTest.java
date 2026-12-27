@@ -10,7 +10,12 @@ public class EnlargeTest
     @Test public void fullSizesRepeatEveryPixelExactly()
     {
         TargetTracker.Entry[] cow = {new TargetTracker.Entry("Cow", 3, 8, 37, false), null, null};
-        BarStyle style = new BarStyle(new EnemyHealthConfig() {});
+        BarStyle style = new BarStyle(new EnemyHealthConfig()
+        {
+            @Override public int enemiesShown() { return 3; }
+            @Override public int barWidth() { return 155; }
+            @Override public boolean thinBars() { return true; }
+        });
         BufferedImage bar = BarOverlay.paint(cow, BarOverlay.fills(cow, style, 0), style);
         assertSame(bar, BarOverlay.enlarge(bar, new Dimension(516, 36)));
         for (int times = 2; times <= 3; times++)

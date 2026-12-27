@@ -82,6 +82,7 @@ public class PluginTest
         when(config.showMaxHealth()).thenReturn(true);
         when(config.showRecentDamage()).thenReturn(true);
         when(config.barWidth()).thenReturn(155);
+        when(config.thinBars()).thenReturn(true);
         when(config.scale()).thenReturn(100);
         when(config.fadeTimer()).thenReturn(TargetTracker.DEFAULT_SECONDS);
 
@@ -270,7 +271,7 @@ public class PluginTest
 
     @Test public void theNumberOfEnemiesChangesRightAway()
     {
-        assertEquals(3, new EnemyHealthConfig() {}.enemiesShown());
+        assertEquals(1, new EnemyHealthConfig() {}.enemiesShown());
         fight(1, 20);
         fight(2, 20);
         fight(3, 20);
@@ -294,7 +295,7 @@ public class PluginTest
 
     @Test public void widthAndLayoutChangeRightAwayAndStillMove()
     {
-        assertEquals(155, new EnemyHealthConfig() {}.barWidth());
+        assertEquals(220, new EnemyHealthConfig() {}.barWidth());
         assertEquals(PreviousEnemies.LEFT, new EnemyHealthConfig() {}.previousEnemies());
         fight(1, 20);
         for (int[] width : new int[][]{{200, 217}, {120, 137}, {1, 137}, {9_999, 417}})
@@ -366,13 +367,18 @@ public class PluginTest
     /** The bottom-left corner of the current enemy's name. */
     private Point redName()
     {
+        return name(0xffff0000);
+    }
+
+    private Point name(int color)
+    {
         BufferedImage image = frame();
         int left = W, bottom = -1;
         for (int y = 0; y < H; y++)
         {
             for (int x = 0; x < W; x++)
             {
-                if (image.getRGB(x, y) != 0xffff0000) continue;
+                if (image.getRGB(x, y) != color) continue;
                 left = Math.min(left, x);
                 bottom = y;
             }
@@ -412,6 +418,26 @@ public class PluginTest
         changed();
         assertEquals(name, redName());
 
+        // A thick bar's name is white, so follow the pinned spot itself, and then the red name again.
+        when(config.enemiesShown()).thenReturn(3);
+        for (PreviousEnemies layout : PreviousEnemies.values())
+        {
+            when(config.previousEnemies()).thenReturn(layout);
+            changed();
+            assertEquals(name, redName());
+            Point pinned = overlay.name();
+            pinned.translate(overlay.getBounds().x, overlay.getBounds().y);
+            when(config.thinBars()).thenReturn(false);
+            changed();
+            assertTrue(overlay.getBounds().contains(painted(frame())));
+            Point now = overlay.name();
+            now.translate(overlay.getBounds().x, overlay.getBounds().y);
+            assertEquals(pinned, now);
+            when(config.thinBars()).thenReturn(true);
+        }
+        changed();
+        assertEquals(name, redName());
+
         // Settings changed while the plugin is off, and then a restart.
         plugin.shutDown();
         when(config.enemiesShown()).thenReturn(3);
@@ -422,6 +448,45 @@ public class PluginTest
         launch();
         fight(1, 20);
         assertEquals(name, redName());
+    }
+
+    /** Version 1.0.0 only had thin bars, so the update makes every moved bar thick. */
+    @Test public void updatingToThickBarsKeepsAMovedBarInPlace() throws Exception
+    {
+        for (int percent : new int[]{100, 150, 200})
+        {
+            for (PreviousEnemies layout : PreviousEnemies.values())
+            {
+                saved.clear();
+                when(config.scale()).thenReturn(percent);
+                when(config.previousEnemies()).thenReturn(layout);
+                when(config.thinBars()).thenReturn(true);
+                plugin.shutDown();
+                launch();
+                fight(1, 20);
+                frame();
+                Rectangle at = new Rectangle(overlay.getBounds());
+                drag(at.x + 160, at.y + 20, 240, 320);
+                assertNotEquals(at, overlay.getBounds());
+                BufferedImage before = frame();
+                Rectangle bounds = overlay.getBounds();
+                Point thin = overlay.name();
+                thin.translate(bounds.x, bounds.y);
+                Point seen = percent == 150 ? null : name(0xffff0000);
+
+                plugin.shutDown();
+                when(config.thinBars()).thenReturn(false);
+                launch();
+                fight(1, 20);
+                Point thick = overlay.name();
+                BufferedImage after = frame();
+                thick.translate(overlay.getBounds().x, overlay.getBounds().y);
+                assertEquals(percent + " " + layout, thin, thick);
+                assertFalse(same(before, after));
+                // Halfway sizes soften the letters, so only full ones have their exact color.
+                if (seen != null) assertEquals(seen, name(0xfffffef7));
+            }
+        }
     }
 
     @Test public void everyProfileKeepsItsOwnPlace()
@@ -470,6 +535,52 @@ public class PluginTest
         plugin.shutDown();
         assertNull(painted(frame()));
         assertFalse(rl.getInstance(OverlayManager.class).anyMatch(o -> o == overlay));
+    }
+
+    @Test public void thePreviewShowsUntilARealEnemyDoes()
+    {
+        assertFalse(new EnemyHealthConfig() {}.showPreview());
+        assertNull(painted(frame()));
+        for (int shown = 1; shown <= 3; shown++)
+        {
+            when(config.enemiesShown()).thenReturn(shown);
+            when(config.showPreview()).thenReturn(true);
+            changed();
+            // Full bars for exactly as many enemies as the player wants to see.
+            Rectangle preview = painted(frame());
+            assertEquals(shown * 172, overlay.getBounds().width);
+            assertTrue(preview.width > (shown - 1) * 172 + 150 && preview.width <= shown * 172);
+            assertEquals(0, yellow(frame()));
+            int name = redName().x;
+
+            BufferedImage before = frame();
+            fight(shown, 20);
+            BufferedImage real = frame();
+            assertEquals(name, redName().x);
+            when(config.showPreview()).thenReturn(false);
+            changed();
+            assertTrue(same(real, frame()));
+            assertFalse(same(real, before));
+
+            // It comes back once the real one is gone.
+            when(config.showPreview()).thenReturn(true);
+            changed();
+            when(player.getInteracting()).thenReturn(null);
+            for (int i = 0; i < 20; i++) post(new GameTick());
+            assertTrue(same(before, frame()));
+            when(config.showPreview()).thenReturn(false);
+            changed();
+            assertNull(painted(frame()));
+        }
+    }
+
+    private static boolean same(BufferedImage a, BufferedImage b)
+    {
+        for (int y = 0; y < H; y++)
+        {
+            for (int x = 0; x < W; x++) if (a.getRGB(x, y) != b.getRGB(x, y)) return false;
+        }
+        return true;
     }
 
     private static int yellow(BufferedImage image)
