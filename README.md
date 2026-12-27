@@ -20,7 +20,7 @@ Prefer these slimmer bars? Enable **Thin bars**.
 
 <p><img src="docs/Barrage.png" alt="Barraging Greater Nechryaels in the Catacombs of Kourend, with three health bars in a row above the game frame and other overlays lined up to the right" width="765"></p>
 
-*Placed outside the game frame using the [Reframe](https://github.com/yayufi/reframe) plugin.*
+*Placed outside the game frame using the [Reframe](https://runelite.net/plugin-hub/show/reframe) plugin.*
 
 ## Good to know
 
