@@ -11,22 +11,6 @@ public interface EnemyHealthConfig extends Config
 {
     String GROUP = "enemyhealth";
 
-    @Range(min = 1, max = TargetTracker.SLOTS)
-    @ConfigItem(position = 0, keyName = "enemiesShown", name = "Enemies shown",
-        description = "Your current enemy, plus others you hit or fought before it.<br>"
-            + "Set to 1 to show only your current enemy.")
-    default int enemiesShown()
-    {
-        return 1;
-    }
-
-    @ConfigItem(position = 1, keyName = "previousEnemies", name = "Previous enemies",
-        description = "Where your other enemies go, next to your current one.")
-    default PreviousEnemies previousEnemies()
-    {
-        return PreviousEnemies.LEFT;
-    }
-
     @ConfigItem(position = 2, keyName = "showCurrentHealth", name = "Show current health",
         description = "Show how much health the enemy has left.<br>"
             + "If RuneLite doesn't know an enemy's max health, this shows a percentage.")
@@ -60,7 +44,7 @@ public interface EnemyHealthConfig extends Config
     @Units(Units.SECONDS)
     @ConfigItem(position = 6, keyName = "fadeTimer", name = "Fade timer",
         description = "How long an enemy stays after you leave it or it dies.<br>"
-            + "Enter seconds, or 0 to keep it until newer enemies push it out.")
+            + "Enter seconds, or 0 to keep it until your next enemy.")
     default int fadeTimer()
     {
         return TargetTracker.DEFAULT_SECONDS;
@@ -100,8 +84,8 @@ public interface EnemyHealthConfig extends Config
     }
 
     @ConfigItem(position = 11, keyName = "showPreview", name = "Show preview",
-        description = "Show made-up enemies while you move the overlay or change its settings.<br>"
-            + "Real enemies take their place during a fight.")
+        description = "Show a made-up enemy while you move the overlay or change its settings.<br>"
+            + "A real enemy takes its place during a fight.")
     default boolean showPreview()
     {
         return false;

@@ -12,12 +12,6 @@ Shows recent damage inflicted.
 
 <p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin and Modern styles, with the last hit in yellow" width="765"></p>
 
-## Show up to three enemies at once
-
-<p><img src="docs/Barrage.png" alt="Barraging Greater Nechryaels in the Catacombs of Kourend, with three health overlays in a row above the game frame and other overlays lined up to the right" width="765"></p>
-
-*Placed outside the game frame using the [Reframe](https://runelite.net/plugin-hub/show/reframe) plugin.*
-
 ## Feedback and support
 
 Found a bug or have an idea? Message **yayufi** on Discord or **Yayufi** in game.

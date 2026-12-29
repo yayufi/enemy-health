@@ -5,15 +5,12 @@ final class BarStyle
 {
     static final int STANDARD_WIDTH = 180, MIN_WIDTH = 120, MAX_WIDTH = 400;
     static final int MIN_SCALE = 100, MAX_SCALE = 300;
-    final int enemies, width;
-    final PreviousEnemies side;
+    final int width;
     final boolean currentHealth, maxHealth, percentage, damage, thick, preview;
     final double scale;
 
     BarStyle(EnemyHealthConfig config)
     {
-        enemies = limit(config.enemiesShown(), 1, TargetTracker.SLOTS);
-        side = config.previousEnemies();
         currentHealth = config.showCurrentHealth();
         maxHealth = config.showMaxHealth();
         percentage = config.showPercentage();

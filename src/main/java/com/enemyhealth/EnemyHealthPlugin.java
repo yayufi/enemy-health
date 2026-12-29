@@ -27,7 +27,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
     description = "Improved health overlay for enemies",
     tags = {
         "enemy", "health", "hp", "hitpoints", "target", "opponent", "npc", "monster", "boss", "combat", "damage",
-        "barrage", "bar", "overlay"
+        "bar", "overlay"
     }
 )
 public class EnemyHealthPlugin extends Plugin
@@ -63,7 +63,7 @@ public class EnemyHealthPlugin extends Plugin
         overlays.remove(overlay);
     }
 
-    // Targets belong to the client thread, so settings are applied there too.
+    // The target belongs to the client thread, so settings are applied there too.
     private void loadSettings()
     {
         TargetTracker targets = tracker;
@@ -107,7 +107,7 @@ public class EnemyHealthPlugin extends Plugin
     @Subscribe
     public void onGameStateChanged(GameStateChanged event)
     {
-        // Walking far enough loads a new part of the map. That is no reason to forget the targets.
+        // Walking far enough loads a new part of the map. That is no reason to forget the target.
         GameState state = event.getGameState();
         if (state != GameState.LOGGED_IN && state != GameState.LOADING) tracker.clear();
     }
@@ -126,7 +126,7 @@ public class EnemyHealthPlugin extends Plugin
     {
         // Every other kind, like healing, belongs to nobody.
         Hitsplat hit = event.getHitsplat();
-        if (hit.isMine() || hit.isOthers()) tracker.onHit(event.getActor(), hit.getAmount(), hit.isMine());
+        if (hit.isMine() || hit.isOthers()) tracker.onHit(event.getActor(), hit.getAmount());
     }
 
     @Subscribe

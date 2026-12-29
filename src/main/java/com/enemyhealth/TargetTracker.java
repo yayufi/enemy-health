@@ -1,11 +1,7 @@
 package com.enemyhealth;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import net.runelite.api.Actor;
 import net.runelite.api.Client;
 import net.runelite.api.Constants;
@@ -19,12 +15,11 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.util.Text;
 
-/** Remembers the player's target and the ones before it. Everything here runs on the client thread. */
+/** Follows the player's current target. Everything here runs on the client thread. */
 final class TargetTracker
 {
-    static final int SLOTS = 3;
     static final int DEFAULT_SECONDS = 8;
-    // The last hit on a target can land shortly after the player turns to another one.
+    // The last hit on a target can land shortly after the player turns away.
     private static final int TRAVEL_TICKS = 5;
     private static final int CORPSE_TICKS = 10;
 
@@ -95,7 +90,7 @@ final class TargetTracker
         Actor actor;
         int form;
         Entry entry;
-        /** The last tick the player was on it or hit it, or the tick it died. The timer counts from here. */
+        /** The last tick the player was on it, or the tick it died. The timer counts from here. */
         long since;
 
         boolean dead()
@@ -106,15 +101,13 @@ final class TargetTracker
 
     private final Client client;
     private final NPCManager npcs;
-    /** The current target first, then the others. */
-    private final List<Target> targets = new ArrayList<>();
+    private Target target;
     private long tick;
     private long holdTicks;
     /** Who the player was on at the last tick, and since the latest change. */
     private Actor engaged, latest;
-    /** What everyone was hit for since the last tick, and who the player hit. */
+    /** What everyone was hit for since the last tick. */
     private final Map<Actor, Integer> hits = new HashMap<>();
-    private final Set<NPC> struck = new LinkedHashSet<>();
 
     TargetTracker(Client client, NPCManager npcs)
     {
@@ -123,27 +116,24 @@ final class TargetTracker
         setSeconds(DEFAULT_SECONDS);
     }
 
-    /** Zero means no timer. A change also applies to the targets already shown. */
+    /** Zero means no timer. A change also applies to a target already shown. */
     void setSeconds(int seconds)
     {
         if (seconds < 0) seconds = DEFAULT_SECONDS;
         holdTicks = seconds == 0 ? 0 : Math.max(1, Math.round(seconds * 1000.0 / Constants.GAME_TICK_LENGTH));
     }
 
-    /** Zero is the current target, one the target before it, and so on. Null when that place is empty. */
-    Entry get(int index)
+    /** The current target, or null without one. */
+    Entry get()
     {
-        if (index >= targets.size()) return null;
-        Target target = targets.get(index);
-        return expired(target) ? null : target.entry;
+        return target == null || expired() ? null : target.entry;
     }
 
     void clear()
     {
-        targets.clear();
+        target = null;
         engaged = latest = null;
         hits.clear();
-        struck.clear();
     }
 
     /** A target can be picked, killed and dropped again between two game ticks. */
@@ -152,29 +142,25 @@ final class TargetTracker
         latest = actor;
     }
 
-    /** An area attack hits enemies that the player never clicked. Other players are left out of that. */
-    void onHit(Actor actor, int amount, boolean mine)
+    void onHit(Actor actor, int amount)
     {
         hits.merge(actor, amount, Integer::sum);
-        if (mine && actor instanceof NPC) struck.add((NPC) actor);
     }
 
     void onDeath(Actor actor)
     {
         if (actor == null || hidden(actor)) return;
-        Target target = find(actor);
-        if (target != null)
+        if (current(actor))
         {
             if (target.dead()) return;
             Entry old = target.entry;
-            target.entry = next(target, new Entry(old.name, 0, old.max, 0));
-            // A previous target keeps the time it had left.
-            if (target == targets.get(0)) target.since = tick;
+            target.entry = next(new Entry(old.name, 0, old.max, 0));
+            target.since = tick;
         }
         else if (actor == latest || actor == engaged)
         {
             Entry entry = read(actor, true);
-            if (entry != null) add(actor, entry);
+            if (entry != null) start(actor, entry);
         }
     }
 
@@ -191,45 +177,34 @@ final class TargetTracker
         onInteraction(actor);
         engaged = actor;
         // The game's own bar can appear a moment after the fight starts.
-        targets.removeIf(target -> hasGameBar(target.actor));
+        if (target != null && hasGameBar(target.actor)) target = null;
         if (actor != null && hidden(actor)) actor = null;
-        Target current = actor == null ? null : find(actor);
-        for (NPC npc : struck)
+        if (actor != null && current(actor)) follow(actor);
+        else
         {
-            Target target = find(npc);
-            if (target != null) target.actor = npc;
+            // Following or talking to someone is no fight. Wait for a health bar before replacing the last target.
+            Entry entry = actor == null ? null : read(actor, dead(actor));
+            if (entry != null) start(actor, entry);
+            else if (target != null) leave();
         }
-        for (Target target : targets)
-        {
-            if (target == current) continue;
-            // What the player left behind keeps the health it had, once the last hit has landed.
-            boolean hit = struck.contains(target.actor);
-            if (!target.dead() && (hit || !old(target)))
-            {
-                Entry entry = read(target.actor, dead(target.actor));
-                if (entry != null) target.entry = next(target, entry);
-            }
-            if (hit) target.since = tick;
-        }
-        if (actor != null) follow(actor, current);
-        // Keep an expired corpse while the player is still on it, or it would count as a new kill.
-        Target on = actor == null ? null : find(actor);
-        targets.removeIf(target -> target != on && expired(target));
-        for (NPC npc : struck) if (npc != actor && !hidden(npc) && find(npc) == null) join(npc);
         hits.clear();
-        struck.clear();
     }
 
-    private void follow(Actor actor, Target target)
+    /** What the player left behind keeps the health it had, once the last hit has landed. */
+    private void leave()
+    {
+        if (!target.dead() && !old())
+        {
+            Entry entry = read(target.actor, dead(target.actor));
+            if (entry != null) target.entry = next(entry);
+        }
+        if (expired()) target = null;
+    }
+
+    private void follow(Actor actor)
     {
         boolean dead = dead(actor);
         Entry entry = read(actor, dead);
-        if (target == null)
-        {
-            // Following or talking to someone is no fight. Wait for a health bar before moving anything.
-            if (entry != null) add(actor, entry);
-            return;
-        }
         if (target.dead())
         {
             // The bar over a corpse can still show old health for a moment. It got up again if it
@@ -239,20 +214,14 @@ final class TargetTracker
         }
         target.actor = actor;
         target.form = formId(actor);
-        if (entry != null) target.entry = next(target, entry);
+        if (entry != null) target.entry = next(entry);
         target.since = tick;
-        // Going back to a previous target makes it the current one, even before the next hit.
-        if (targets.get(0) != target)
-        {
-            targets.remove(target);
-            push(target);
-        }
     }
 
-    private Entry next(Target target, Entry entry)
+    private Entry next(Entry entry)
     {
         // Nobody read this target's health for a while, so what it lost since then is no recent hit.
-        return old(target) ? first(target.actor, entry) : entry.after(target.entry, client.getGameCycle());
+        return old() ? first(target.actor, entry) : entry.after(target.entry, client.getGameCycle());
     }
 
     /** A reading with nothing recent to compare it to. Only the hit itself tells what the enemy had before. */
@@ -263,69 +232,29 @@ final class TargetTracker
         return entry.hitFrom(Math.min(1, (double) (entry.hp + damage) / entry.max), client.getGameCycle());
     }
 
-    /** The player has not been on this target or hit it for a while. */
-    private boolean old(Target target)
+    /** The player has not been on this target for a while. */
+    private boolean old()
     {
         return tick - target.since > TRAVEL_TICKS;
     }
 
-    private Target create(Actor actor, Entry entry)
+    private void start(Actor actor, Entry entry)
     {
-        Target target = new Target();
+        target = new Target();
         target.actor = actor;
         target.form = formId(actor);
         target.entry = first(actor, entry);
         target.since = tick;
-        return target;
     }
 
-    private void add(Actor actor, Entry entry)
-    {
-        push(create(actor, entry));
-    }
-
-    /**
-     * Give an enemy that an area attack hit a free place, or that of one the player stopped hitting.
-     * The others stay where they are, so a barrage on a big group doesn't shuffle them around.
-     */
-    private void join(NPC npc)
-    {
-        Entry entry = read(npc, dead(npc));
-        if (entry == null) return;
-        if (targets.size() < SLOTS)
-        {
-            targets.add(create(npc, entry));
-            return;
-        }
-        for (int i = SLOTS - 1; i > 0 && entry.percent > 0; i--)
-        {
-            if (!old(targets.get(i))) continue;
-            targets.set(i, create(npc, entry));
-            return;
-        }
-    }
-
-    private void push(Target target)
-    {
-        targets.removeIf(this::expired);
-        // Only monsters stay as previous targets. Remembering other players' HP is no job for this plugin.
-        if (!targets.isEmpty() && targets.get(0).actor instanceof Player) targets.remove(0);
-        targets.add(0, target);
-        if (targets.size() > SLOTS) targets.remove(SLOTS);
-    }
-
-    private boolean expired(Target target)
+    private boolean expired()
     {
         return holdTicks > 0 && tick - target.since >= holdTicks;
     }
 
-    private Target find(Actor actor)
+    private boolean current(Actor actor)
     {
-        for (Target target : targets)
-        {
-            if (target.actor == actor || !target.dead() && sameSpawn(target.actor, actor)) return target;
-        }
-        return null;
+        return target != null && (target.actor == actor || !target.dead() && sameSpawn(target.actor, actor));
     }
 
     /** An NPC that leaves the area and comes back is a new object with the same index. */
@@ -350,8 +279,8 @@ final class TargetTracker
     }
 
     /**
-     * The Chambers of Xeric Vanguards heal when their health drifts apart, so keeping theirs side by
-     * side would solve that fight. Leave them to the game.
+     * The Chambers of Xeric Vanguards heal when their health drifts apart, so showing it would help
+     * with that fight. Leave them to the game.
      */
     private static boolean isVanguard(Actor actor)
     {

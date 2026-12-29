@@ -9,18 +9,17 @@ public class EnlargeTest
 {
     @Test public void fullSizesRepeatEveryPixelExactly()
     {
-        TargetTracker.Entry[] cow = {new TargetTracker.Entry("Cow", 3, 8, 37), null, null};
+        TargetTracker.Entry cow = new TargetTracker.Entry("Cow", 3, 8, 37);
         BarStyle style = new BarStyle(new EnemyHealthConfig()
         {
-            @Override public int enemiesShown() { return 3; }
             @Override public int barWidth() { return 155; }
             @Override public boolean thinBars() { return true; }
         });
-        BufferedImage bar = BarOverlay.paint(cow, BarOverlay.fills(cow, style, 0), style);
-        assertSame(bar, BarOverlay.enlarge(bar, new Dimension(516, 36)));
+        BufferedImage bar = BarOverlay.paint(cow, TargetStrip.fill(cow, style, 0), style);
+        assertSame(bar, BarOverlay.enlarge(bar, new Dimension(172, 36)));
         for (int times = 2; times <= 3; times++)
         {
-            BufferedImage big = BarOverlay.enlarge(bar, new Dimension(516 * times, 36 * times));
+            BufferedImage big = BarOverlay.enlarge(bar, new Dimension(172 * times, 36 * times));
             for (int y = 0; y < big.getHeight(); y++)
             {
                 for (int x = 0; x < big.getWidth(); x++)
@@ -29,10 +28,10 @@ public class EnlargeTest
                 }
             }
         }
-        BufferedImage between = BarOverlay.enlarge(bar, new Dimension(774, 54));
-        assertEquals(774, between.getWidth());
+        BufferedImage between = BarOverlay.enlarge(bar, new Dimension(258, 54));
+        assertEquals(258, between.getWidth());
         assertEquals(54, between.getHeight());
-        // The middle of the current enemy's bar, on the right.
-        assertEquals(0xff, between.getRGB(774 - 100, 37) >>> 24);
+        // The middle of the bar.
+        assertEquals(0xff, between.getRGB(129, 37) >>> 24);
     }
 }

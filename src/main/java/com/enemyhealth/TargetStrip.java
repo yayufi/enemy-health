@@ -6,22 +6,20 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Point;
-import java.util.Arrays;
-import java.util.Objects;
 import net.runelite.client.ui.FontManager;
 
-/** Draws the current target with the previous ones beside, above or below it. */
+/** Draws the current target. */
 final class TargetStrip
 {
     private static final int ROW = 36, THICK = 20, THICK_ROW = 32;
-    /** How far the current enemy's frame reaches from the outline of its thick bar. */
-    private static final int FRAME = 4;
+    /** The empty space above a thick bar. */
+    private static final int SPACE = 4;
     /** The empty space around a bar, both sides together. */
     static final int MARGIN = 17;
     private static final int NAME_X = 1, NAME_Y = 16;
     /** The room a thick bar leaves on both sides of what is inside it. */
     private static final int PADDING = 3;
-    private static final int RED = 0xff0000, WHITE = 0xfffef7;
+    private static final int WHITE = 0xfffef7;
     private static final Font BOLD = FontManager.getRunescapeBoldFont();
 
     private TargetStrip() {}
@@ -29,23 +27,12 @@ final class TargetStrip
     /** Every enemy gets the same room, so nothing changes size during a fight. */
     static Dimension size(BarStyle style)
     {
-        int cell = style.width + MARGIN, row = row(style);
-        return sideways(style) ? new Dimension(cell * style.enemies, row) : new Dimension(cell, row * style.enemies);
-    }
-
-    private static int row(BarStyle style)
-    {
-        return style.thick ? THICK_ROW : ROW;
+        return new Dimension(style.width + MARGIN, style.thick ? THICK_ROW : ROW);
     }
 
     private static int barWidth(BarStyle style)
     {
         return style.thick ? style.width + 2 * PADDING : style.width;
-    }
-
-    private static boolean sideways(BarStyle style)
-    {
-        return style.side == PreviousEnemies.LEFT || style.side == PreviousEnemies.RIGHT;
     }
 
     /** Where the green and the yellow part of an enemy's bar end, in pixels. */
@@ -62,32 +49,11 @@ final class TargetStrip
         return part >= 1 ? width : Math.max(1, Math.min(width - 1, (int) Math.round(width * part)));
     }
 
-    static void paint(Graphics2D g, TargetTracker.Entry[] targets, Point[] fills, BarStyle style)
-    {
-        // A single bar is always the current enemy, so there is nothing to tell apart.
-        boolean several = Arrays.stream(targets).filter(Objects::nonNull).count() > 1;
-        for (int i = 0; i < targets.length; i++)
-        {
-            if (targets[i] == null) continue;
-            Point at = cell(i, style);
-            cell(g, targets[i], fills[i], at.x, at.y, style, i == 0, several);
-        }
-    }
-
-    private static Point cell(int index, BarStyle style)
-    {
-        boolean backwards = style.side == PreviousEnemies.LEFT || style.side == PreviousEnemies.ABOVE;
-        int place = backwards ? style.enemies - 1 - index : index;
-        return sideways(style) ? new Point(place * (style.width + MARGIN), 0) : new Point(0, place * row(style));
-    }
-
     /** The bottom-left corner of the current target's name, as the player sees it. */
     static Point name(BarStyle style)
     {
-        Point at = cell(0, style);
         // The game's letters start one pixel in and end two above the line they are drawn on.
-        at.translate(9 + NAME_X + 1, NAME_Y - 2 + (style.thick ? FRAME : 0));
-        return at;
+        return new Point(9 + NAME_X + 1, NAME_Y - 2 + (style.thick ? SPACE : 0));
     }
 
     private static String hp(TargetTracker.Entry target, int hp, BarStyle style)
@@ -96,15 +62,13 @@ final class TargetStrip
         return (style.currentHealth ? hp : "") + (style.maxHealth ? "/" + target.max : "");
     }
 
-    private static void cell(Graphics2D g, TargetTracker.Entry target, Point fill, int x, int y, BarStyle style,
-        boolean current, boolean several)
+    static void paint(Graphics2D g, TargetTracker.Entry target, Point fill, BarStyle style)
     {
-        x += 9;
+        int x = 9, y = 0;
         if (style.thick)
         {
-            // Every thick bar leaves room for the frame, so they all line up.
-            y += FRAME;
-            thickBar(g, x - PADDING, y + 1, barWidth(style), fill, current && several);
+            y = SPACE;
+            thickBar(g, x - PADDING, y + 1, barWidth(style), fill);
         }
         else bar(g, x, y + 21, barWidth(style), fill);
         FontMetrics bold = g.getFontMetrics(BOLD);
@@ -123,9 +87,7 @@ final class TargetStrip
 
         int percentX = x + style.width + 1 - bold.stringWidth(percent);
         int hpX = percentX - (percent.isEmpty() ? 0 : 5) - bold.stringWidth(hp);
-        // A red name is hard to read on a thick bar, so there the frame marks it.
-        int nameColor = current && several && !style.thick ? RED : WHITE;
-        text(g, BOLD, fit(bold, target.name, room), x + NAME_X, y + NAME_Y, nameColor);
+        text(g, BOLD, fit(bold, target.name, room), x + NAME_X, y + NAME_Y, WHITE);
         text(g, BOLD, hp, hpX, y + NAME_Y, 0xfff8dc);
         text(g, BOLD, percent, percentX, y + NAME_Y, 0xfffef7);
     }
@@ -168,11 +130,10 @@ final class TargetStrip
     }
 
     /** The same bar with plain, darker colors, so the text on it stays easy to read. */
-    private static void thickBar(Graphics2D g, int x, int y, int w, Point fill, boolean framed)
+    private static void thickBar(Graphics2D g, int x, int y, int w, Point fill)
     {
         int h = THICK, n = fill.x, damage = fill.y - n;
-        if (framed) frame(g, x, y, w);
-        else lowerEdge(g, x, y + h + 1, w);
+        lowerEdge(g, x, y + h + 1, w);
         empty(g, x, y, w, h);
         if (damage > 0)
         {
@@ -185,14 +146,6 @@ final class TargetStrip
         box(g, x, y, n, 1, 0x4fa83c);
         box(g, x, y + h - 1, n, 1, 0x176722);
         box(g, x + n - 1, y, 1, h, 0x80cd58);
-    }
-
-    /** Marks the current enemy's thick bar with a thin red line between two thicker black ones. */
-    private static void frame(Graphics2D g, int x, int y, int w)
-    {
-        box(g, x - 5, y - 5, w + 10, THICK + 10, 0x120f0c);
-        box(g, x - 3, y - 3, w + 6, THICK + 6, RED);
-        box(g, x - 2, y - 2, w + 4, THICK + 4, 0x120f0c);
     }
 
     private static void lowerEdge(Graphics2D g, int x, int y, int w)

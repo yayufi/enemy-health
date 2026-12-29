@@ -81,8 +81,6 @@ public class PluginTest
         when(runeLite.dynamicOverlayFont()).thenReturn(FontType.SMALL);
         when(runeLite.tooltipFont()).thenReturn(FontType.SMALL);
         when(runeLite.interfaceFont()).thenReturn(FontType.REGULAR);
-        when(config.enemiesShown()).thenReturn(3);
-        when(config.previousEnemies()).thenReturn(PreviousEnemies.LEFT);
         when(config.showCurrentHealth()).thenReturn(true);
         when(config.showMaxHealth()).thenReturn(true);
         when(config.showRecentDamage()).thenReturn(true);
@@ -241,44 +239,31 @@ public class PluginTest
     {
         when(config.barWidth()).thenReturn(BarStyle.STANDARD_WIDTH);
         fight(1, 20);
-        for (int shown = 1; shown <= 3; shown++)
+        for (boolean thin : new boolean[]{true, false})
         {
-            for (boolean thin : new boolean[]{true, false})
-            {
-                when(config.enemiesShown()).thenReturn(shown);
-                when(config.thinBars()).thenReturn(thin);
-                changed();
-                int height = thin ? 36 : 32;
-                assertTrue(home(197 * shown, height).contains(painted(frame())));
-                assertEquals(home(197 * shown, height), overlay.getBounds());
-            }
+            when(config.thinBars()).thenReturn(thin);
+            changed();
+            Rectangle home = home(197, thin ? 36 : 32);
+            assertTrue(home.contains(painted(frame())));
+            assertEquals(home, overlay.getBounds());
         }
     }
 
-    @Test public void startsAboveTheChatInTheFirstFrameAndFillsUpToTheLeft()
+    @Test public void startsAboveTheChatInTheFirstFrameAndStaysThere()
     {
-        assertEquals(PreviousEnemies.LEFT, new EnemyHealthConfig() {}.previousEnemies());
         assertNull(painted(frame()));
-        fight(1, 20);
-        Rectangle first = painted(frame());
-        assertEquals(home(516, 36), overlay.getBounds());
-        assertTrue(home(172, 36).contains(first));
-        fight(2, 10);
-        Rectangle two = painted(frame());
-        // The current enemy stays at the right edge.
-        assertTrue(two.x < first.x && two.getMaxX() == first.getMaxX());
-        fight(3, 30);
-        Rectangle three = painted(frame());
-        assertTrue(three.x < two.x && three.getMaxX() == first.getMaxX());
-        assertTrue(overlay.getBounds().contains(three));
+        for (int enemy = 1; enemy <= 3; enemy++)
+        {
+            fight(enemy, 10 * enemy);
+            assertTrue(home(172, 36).contains(painted(frame())));
+            assertEquals(home(172, 36), overlay.getBounds());
+        }
     }
 
     @Test public void movingItLastsAndRightClickBringsItBack() throws Exception
     {
-        when(config.enemiesShown()).thenReturn(1);
-        changed();
         frame();
-        // It can be moved without an enemy, and only takes the space of one.
+        // It can be moved without an enemy.
         Rectangle home = home(172, 36);
         assertEquals(home, overlay.getBounds());
         drag(600, 510, 300, 620);
@@ -323,8 +308,6 @@ public class PluginTest
 
     @Test public void sharesTheAnchorWithOtherOverlays()
     {
-        when(config.enemiesShown()).thenReturn(1);
-        changed();
         // RuneLite places everything under the game's interfaces first. After that, the priority decides.
         Overlay under = other(OverlayLayer.UNDER_WIDGETS), above = other(OverlayLayer.ABOVE_WIDGETS);
         Overlay first = other(OverlayLayer.ABOVE_WIDGETS);
@@ -344,39 +327,13 @@ public class PluginTest
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL);
         widget(Toplevel.OVERLAY_HUD, new Rectangle(4, 4, 512, 334));
         widget(Toplevel.CHAT_CONTAINER, new Rectangle(0, 338, 519, 165));
-        when(config.enemiesShown()).thenReturn(1);
-        changed();
         fight(1, 20);
         Rectangle home = new Rectangle(511 - 172, 333 - 36, 172, 36);
         assertTrue(home.contains(painted(frame())));
         assertEquals(home, overlay.getBounds());
     }
 
-    @Test public void theNumberOfEnemiesChangesRightAway()
-    {
-        assertEquals(1, new EnemyHealthConfig() {}.enemiesShown());
-        fight(1, 20);
-        fight(2, 20);
-        fight(3, 20);
-        for (int shown = 1; shown <= 3; shown++)
-        {
-            when(config.enemiesShown()).thenReturn(shown);
-            changed();
-            Rectangle drawn = painted(frame());
-            assertEquals(home(172 * shown, 36), overlay.getBounds());
-            assertTrue(overlay.getBounds().contains(drawn));
-            assertTrue(drawn.width > 172 * (shown - 1));
-        }
-        for (int[] edited : new int[][]{{0, 172}, {-5, 172}, {99, 516}})
-        {
-            when(config.enemiesShown()).thenReturn(edited[0]);
-            changed();
-            frame();
-            assertEquals(edited[1], overlay.getBounds().width);
-        }
-    }
-
-    @Test public void widthAndLayoutChangeRightAwayAndStillMove()
+    @Test public void widthChangesRightAwayAndStillMoves()
     {
         assertEquals(180, new EnemyHealthConfig() {}.barWidth());
         fight(1, 20);
@@ -385,21 +342,11 @@ public class PluginTest
             when(config.barWidth()).thenReturn(width[0]);
             changed();
             Rectangle drawn = painted(frame());
-            int w = 3 * width[1];
-            assertEquals(home(w, 36), overlay.getBounds());
+            assertEquals(home(width[1], 36), overlay.getBounds());
             assertTrue(overlay.getBounds().contains(drawn));
         }
-        when(config.barWidth()).thenReturn(155);
-        for (PreviousEnemies layout : new PreviousEnemies[]{PreviousEnemies.ABOVE, PreviousEnemies.BELOW})
-        {
-            when(config.previousEnemies()).thenReturn(layout);
-            changed();
-            Rectangle current = new Rectangle(542, layout == PreviousEnemies.ABOVE ? 494 : 422, 172, 36);
-            assertTrue(current.contains(painted(frame())));
-            assertEquals(home(172, 108), overlay.getBounds());
-        }
-        drag(600, 440, 400, 360);
-        assertEquals(new Rectangle(342, 342, 172, 108), overlay.getBounds());
+        drag(600, 510, 400, 360);
+        assertEquals(new Rectangle(97, 344, 417, 36), overlay.getBounds());
     }
 
     @Test public void biggerSizesKeepTheirSpotAndStillMove()
@@ -409,21 +356,21 @@ public class PluginTest
         {
             when(config.scale()).thenReturn(percent);
             changed();
-            int w = 516 * percent / 100, h = 36 * percent / 100;
+            int w = 172 * percent / 100, h = 36 * percent / 100;
             Rectangle home = home(w, h);
-            assertTrue(new Rectangle(home.x + 2 * w / 3 - 1, home.y, w / 3 + 1, h).contains(painted(frame())));
+            assertTrue(home.contains(painted(frame())));
             assertEquals(home, overlay.getBounds());
         }
-        drag(900, 500, 800, 300);
-        assertEquals(new Rectangle(0, 258, 1032, 72), overlay.getBounds());
+        drag(600, 500, 500, 300);
+        assertEquals(new Rectangle(270, 258, 344, 72), overlay.getBounds());
         // Numbers outside the range can only come from an edited settings file.
         when(config.scale()).thenReturn(5_000);
         changed();
         frame();
-        assertEquals(1548, overlay.getBounds().width);
+        assertEquals(516, overlay.getBounds().width);
     }
 
-    @Test public void aNewTimerAppliesRightAwayAndLoadingKeepsTheTargets()
+    @Test public void aNewTimerAppliesRightAwayAndLoadingKeepsTheTarget()
     {
         fight(1, 20);
         when(player.getInteracting()).thenReturn(null);
@@ -449,8 +396,7 @@ public class PluginTest
     /** The bottom-left corner of the current enemy's name. */
     private Point currentName()
     {
-        // A single enemy's name is white.
-        Point red = lowest(0xffff0000), name = red.y < 0 ? lowest(0xfffffef7) : red;
+        Point name = lowest(0xfffffef7);
         assertTrue("no name on screen", name.y >= 0);
         return name;
     }
@@ -475,67 +421,39 @@ public class PluginTest
         return new Point(left, bottom);
     }
 
-    @Test public void theCurrentNameStaysWhereThePlayerPutIt() throws Exception
+    @Test public void theNameStaysWhereThePlayerPutIt() throws Exception
     {
         fight(1, 20);
-        fight(2, 20);
-        fight(3, 20);
-        // Leaves room for three wide bars on both sides.
         drag(614, 500, 541, 420);
         Point name = currentName();
-        for (int shown = 1; shown <= 3; shown++)
+        for (int width : new int[]{120, 200, 400, 155})
         {
-            for (PreviousEnemies layout : PreviousEnemies.values())
-            {
-                for (int width : new int[]{120, 155, 200})
-                {
-                    when(config.enemiesShown()).thenReturn(shown);
-                    when(config.previousEnemies()).thenReturn(layout);
-                    when(config.barWidth()).thenReturn(width);
-                    changed();
-                    assertEquals(shown + " " + layout + " " + width, name, currentName());
-                }
-            }
-        }
-        when(config.enemiesShown()).thenReturn(1);
-        changed();
-        when(config.scale()).thenReturn(200);
-        changed();
-        assertEquals(name, currentName());
-        when(config.scale()).thenReturn(100);
-        changed();
-        assertEquals(name, currentName());
-
-        // A thick bar's name is white, so follow the pinned spot itself, and then the thin bar's name again.
-        when(config.enemiesShown()).thenReturn(3);
-        for (PreviousEnemies layout : PreviousEnemies.values())
-        {
-            when(config.previousEnemies()).thenReturn(layout);
+            when(config.barWidth()).thenReturn(width);
             changed();
             assertEquals(name, currentName());
-            Point pinned = overlay.name();
-            pinned.translate(overlay.getBounds().x, overlay.getBounds().y);
-            when(config.thinBars()).thenReturn(false);
-            changed();
-            assertTrue(overlay.getBounds().contains(painted(frame())));
-            Point now = overlay.name();
-            now.translate(overlay.getBounds().x, overlay.getBounds().y);
-            assertEquals(pinned, now);
-            when(config.thinBars()).thenReturn(true);
         }
-        changed();
-        assertEquals(name, currentName());
+        for (int percent : new int[]{200, 100})
+        {
+            when(config.scale()).thenReturn(percent);
+            changed();
+            assertEquals(name, currentName());
+        }
+        for (boolean thin : new boolean[]{false, true})
+        {
+            when(config.thinBars()).thenReturn(thin);
+            changed();
+            assertEquals(name, currentName());
+        }
 
         // Settings changed while the plugin is off, and then a restart.
         plugin.shutDown();
-        when(config.enemiesShown()).thenReturn(3);
-        when(config.previousEnemies()).thenReturn(PreviousEnemies.ABOVE);
-        launch();
-        fight(1, 20);
-        assertEquals(name, currentName());
-        launch();
-        fight(1, 20);
-        assertEquals(name, currentName());
+        when(config.thinBars()).thenReturn(false);
+        for (int start = 0; start < 2; start++)
+        {
+            launch();
+            fight(1, 20);
+            assertEquals(name, currentName());
+        }
     }
 
     /** Version 1.0.0 only had thin bars, so the update makes every moved bar thick. */
@@ -543,37 +461,33 @@ public class PluginTest
     {
         for (int percent : new int[]{100, 150, 200})
         {
-            for (PreviousEnemies layout : PreviousEnemies.values())
-            {
-                saved.clear();
-                when(config.scale()).thenReturn(percent);
-                when(config.previousEnemies()).thenReturn(layout);
-                when(config.thinBars()).thenReturn(true);
-                plugin.shutDown();
-                launch();
-                fight(1, 20);
-                frame();
-                Rectangle at = new Rectangle(overlay.getBounds());
-                drag(at.x + 160, at.y + 20, 240, 320);
-                assertNotEquals(at, overlay.getBounds());
-                BufferedImage before = frame();
-                Rectangle bounds = overlay.getBounds();
-                Point thin = overlay.name();
-                thin.translate(bounds.x, bounds.y);
-                Point seen = percent == 150 ? null : currentName();
+            saved.clear();
+            when(config.scale()).thenReturn(percent);
+            when(config.thinBars()).thenReturn(true);
+            plugin.shutDown();
+            launch();
+            fight(1, 20);
+            frame();
+            Rectangle at = new Rectangle(overlay.getBounds());
+            drag(at.x + 160, at.y + 20, 240, 320);
+            assertNotEquals(at, overlay.getBounds());
+            BufferedImage before = frame();
+            Rectangle bounds = overlay.getBounds();
+            Point thin = overlay.name();
+            thin.translate(bounds.x, bounds.y);
+            Point seen = percent == 150 ? null : currentName();
 
-                plugin.shutDown();
-                when(config.thinBars()).thenReturn(false);
-                launch();
-                fight(1, 20);
-                Point thick = overlay.name();
-                BufferedImage after = frame();
-                thick.translate(overlay.getBounds().x, overlay.getBounds().y);
-                assertEquals(percent + " " + layout, thin, thick);
-                assertFalse(same(before, after));
-                // Halfway sizes soften the letters, so only full ones have their exact color.
-                if (seen != null) assertEquals(seen, currentName());
-            }
+            plugin.shutDown();
+            when(config.thinBars()).thenReturn(false);
+            launch();
+            fight(1, 20);
+            Point thick = overlay.name();
+            BufferedImage after = frame();
+            thick.translate(overlay.getBounds().x, overlay.getBounds().y);
+            assertEquals(percent + "", thin, thick);
+            assertFalse(same(before, after));
+            // Halfway sizes soften the letters, so only full ones have their exact color.
+            if (seen != null) assertEquals(seen, currentName());
         }
     }
 
@@ -593,9 +507,10 @@ public class PluginTest
     /** Up to 1.0.1, a sword of 20 pixels came before the name, and the bar started thick and 220 wide. */
     @Test public void aMovedNameStaysPutWhenTheUpdateRemovesTheSword() throws Exception
     {
-        when(config.enemiesShown()).thenReturn(1);
-        for (int percent : new int[]{100, 125, 200})
+        // The last one had two more enemies on the left of the current one.
+        for (int[] old : new int[][]{{100, 31}, {125, 31}, {200, 31}, {100, 505}})
         {
+            int percent = old[0];
             plugin.shutDown();
             saved.clear();
             when(config.scale()).thenReturn(percent);
@@ -605,14 +520,14 @@ public class PluginTest
             drag(600, 510, 300, 300);
             Rectangle at = new Rectangle(overlay.getBounds());
             // The same corner, saved by 1.0.1 for a name that stood further right and lower.
-            Point old = new Point(31 * percent / 100, 18 * percent / 100), now = overlay.name();
-            saved.put("enemyhealth.namePosition", old);
+            Point before = new Point(old[1] * percent / 100, 18 * percent / 100), now = overlay.name();
+            saved.put("enemyhealth.namePosition", before);
             for (int start = 0; start < 2; start++)
             {
                 plugin.shutDown();
                 launch();
                 frame();
-                assertEquals(new Point(at.x + old.x - now.x, at.y + old.y - now.y), overlay.getBounds().getLocation());
+                assertEquals(new Point(at.x + before.x - now.x, at.y + before.y - now.y), overlay.getBounds().getLocation());
                 assertEquals(now, saved.get("enemyhealth.namePosition"));
             }
         }
@@ -627,10 +542,10 @@ public class PluginTest
         Map<String, Object> firstProfile = new HashMap<>(saved);
 
         saved.clear();
-        when(config.enemiesShown()).thenReturn(1);
+        when(config.barWidth()).thenReturn(200);
         post(new ProfileChanged());
         Point second = currentName();
-        assertEquals(home(172, 36), overlay.getBounds());
+        assertEquals(home(217, 36), overlay.getBounds());
         drag(614, 500, 500, 300);
         second.translate(-114, -200);
         assertEquals(second, currentName());
@@ -638,13 +553,13 @@ public class PluginTest
 
         saved.clear();
         saved.putAll(firstProfile);
-        when(config.enemiesShown()).thenReturn(3);
+        when(config.barWidth()).thenReturn(155);
         post(new ProfileChanged());
         assertEquals(first, currentName());
 
         saved.clear();
         saved.putAll(secondProfile);
-        when(config.enemiesShown()).thenReturn(1);
+        when(config.barWidth()).thenReturn(200);
         post(new ProfileChanged());
         assertEquals(second, currentName());
     }
@@ -673,37 +588,32 @@ public class PluginTest
     {
         assertFalse(new EnemyHealthConfig() {}.showPreview());
         assertNull(painted(frame()));
-        for (int shown = 1; shown <= 3; shown++)
-        {
-            when(config.enemiesShown()).thenReturn(shown);
-            when(config.showPreview()).thenReturn(true);
-            changed();
-            // Full bars for exactly as many enemies as the player wants to see.
-            Rectangle preview = painted(frame());
-            assertEquals(shown * 172, overlay.getBounds().width);
-            assertTrue(preview.width > (shown - 1) * 172 + 150 && preview.width <= shown * 172);
-            assertEquals(0, yellow(frame()));
-            int name = currentName().x;
+        when(config.showPreview()).thenReturn(true);
+        changed();
+        Rectangle preview = painted(frame());
+        assertEquals(172, overlay.getBounds().width);
+        assertTrue(preview.width > 150 && overlay.getBounds().contains(preview));
+        assertEquals(0, yellow(frame()));
+        int name = currentName().x;
 
-            BufferedImage before = frame();
-            fight(shown, 20);
-            BufferedImage real = frame();
-            assertEquals(name, currentName().x);
-            when(config.showPreview()).thenReturn(false);
-            changed();
-            assertTrue(same(real, frame()));
-            assertFalse(same(real, before));
+        BufferedImage before = frame();
+        fight(1, 20);
+        BufferedImage real = frame();
+        assertEquals(name, currentName().x);
+        when(config.showPreview()).thenReturn(false);
+        changed();
+        assertTrue(same(real, frame()));
+        assertFalse(same(real, before));
 
-            // It comes back once the real one is gone.
-            when(config.showPreview()).thenReturn(true);
-            changed();
-            when(player.getInteracting()).thenReturn(null);
-            for (int i = 0; i < 20; i++) post(new GameTick());
-            assertTrue(same(before, frame()));
-            when(config.showPreview()).thenReturn(false);
-            changed();
-            assertNull(painted(frame()));
-        }
+        // It comes back once the real one is gone.
+        when(config.showPreview()).thenReturn(true);
+        changed();
+        when(player.getInteracting()).thenReturn(null);
+        for (int i = 0; i < 20; i++) post(new GameTick());
+        assertTrue(same(before, frame()));
+        when(config.showPreview()).thenReturn(false);
+        changed();
+        assertNull(painted(frame()));
     }
 
     private static boolean same(BufferedImage a, BufferedImage b)
@@ -759,10 +669,10 @@ public class PluginTest
         assertEquals(0, yellow(frame()));
     }
 
-    @Test public void onlyMyOwnHitsBringInMoreEnemies()
+    @Test public void hitsOnOtherEnemiesChangeNothing()
     {
         fight(1, 20);
-        Rectangle alone = painted(frame());
+        BufferedImage alone = frame();
         for (boolean mine : new boolean[]{false, true})
         {
             NPC other = mock(NPC.class);
@@ -779,7 +689,7 @@ public class PluginTest
             event.setHitsplat(hit);
             post(event);
             post(new GameTick());
-            assertEquals(mine, painted(frame()).x < alone.x);
+            assertTrue(same(alone, frame()));
         }
     }
 }
