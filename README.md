@@ -1,6 +1,6 @@
 # <img src="icon.png" alt="" width="48" height="32"> Enemy Health
 
-**Enemy health, the way it should look.**
+**Improved health bar for enemies.**
 
 Reads monsters and their health straight from the game, so new ones work on day one.
 
