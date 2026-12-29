@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 /** The layout of the game's own boss bar. */
 public class NativeLookTest
 {
-    private static final int ORANGE = 0xffff981f, RED = 0xffff0000, GOLD = 0xffdd941d, WHITE = 0xffeaeaea, GREEN = 0xff1f7f2c, DAMAGE = 0xff747474;
+    private static final int ORANGE = 0xffff981f, RED = 0xffff0000, GOLD = 0xffdd941d, WHITE = 0xffeaeaea, GREEN = 0xff1f7f2c, DAMAGE = 0xffc79a1c;
     private int enemies = 1, width = 180;
     private HealthDisplay display = HealthDisplay.HITPOINTS;
     private BarLook look = BarLook.NATIVE;
@@ -93,7 +93,7 @@ public class NativeLookTest
             TargetTracker.Entry cow = entry("Cow", 5, 8).hitFrom(1, 0);
             BufferedImage alone = paint(style(), cow, null, null), all = paint(style(), cow, cow, cow);
             // Every name is white, and a single enemy needs no mark.
-            for (int color : new int[]{RED, ORANGE, 0xffc79a1c})
+            for (int color : new int[]{RED, ORANGE})
             {
                 assertEquals(0, count(alone, color));
                 assertEquals(0, count(all, color));

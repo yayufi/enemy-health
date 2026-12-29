@@ -45,7 +45,7 @@ final class BoxedStrip
         box(g, left + 1, top + 1, style.width + 6, BOX_HEIGHT - 2, BOX);
         box(g, x - 1, y - 1, w + 2, h + 2, LINE);
         box(g, x, y, w, h, 0x691c18);
-        box(g, x, y, fill.y, h, 0x747474);
+        box(g, x, y, fill.y, h, 0xc79a1c);
         box(g, x, y, fill.x, h, 0x1f7f2c);
     }
 
