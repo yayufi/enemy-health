@@ -14,6 +14,7 @@ import java.awt.image.BufferedImage;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Hitsplat;
@@ -31,6 +32,7 @@ import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.chat.ChatMessageManager;
+import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.FontType;
 import net.runelite.client.config.Keybind;
@@ -81,10 +83,11 @@ public class PluginTest
         when(runeLite.interfaceFont()).thenReturn(FontType.REGULAR);
         when(config.enemiesShown()).thenReturn(3);
         when(config.previousEnemies()).thenReturn(PreviousEnemies.LEFT);
-        when(config.healthDisplay()).thenReturn(HealthDisplay.HITPOINTS);
+        when(config.showCurrentHealth()).thenReturn(true);
+        when(config.showMaxHealth()).thenReturn(true);
         when(config.showRecentDamage()).thenReturn(true);
         when(config.barWidth()).thenReturn(155);
-        when(config.barStyle()).thenReturn(BarLook.THIN);
+        when(config.thinBars()).thenReturn(true);
         when(config.scale()).thenReturn(100);
         when(config.fadeTimer()).thenReturn(TargetTracker.DEFAULT_SECONDS);
 
@@ -234,18 +237,18 @@ public class PluginTest
         return new Rectangle(width <= 704 ? 714 - width : Math.max(0, Math.min(10, W - width)), 530 - height, width, height);
     }
 
-    @Test public void everyLookStartsRightAboveTheChat()
+    @Test public void bothLooksStartRightAboveTheChat()
     {
         when(config.barWidth()).thenReturn(BarStyle.STANDARD_WIDTH);
         fight(1, 20);
         for (int shown = 1; shown <= 3; shown++)
         {
-            for (BarLook look : BarLook.values())
+            for (boolean thin : new boolean[]{true, false})
             {
                 when(config.enemiesShown()).thenReturn(shown);
-                when(config.barStyle()).thenReturn(look);
+                when(config.thinBars()).thenReturn(thin);
                 changed();
-                int height = look == BarLook.NATIVE ? 50 : look == BarLook.THICK ? 32 : 36;
+                int height = thin ? 36 : 32;
                 assertTrue(home(197 * shown, height).contains(painted(frame())));
                 assertEquals(home(197 * shown, height), overlay.getBounds());
             }
@@ -371,13 +374,6 @@ public class PluginTest
             frame();
             assertEquals(edited[1], overlay.getBounds().width);
         }
-    }
-
-    /** Only a thin bar has this green. */
-    private static boolean thin(BufferedImage image)
-    {
-        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (image.getRGB(x, y) == 0xff259334) return true;
-        return false;
     }
 
     @Test public void widthAndLayoutChangeRightAwayAndStillMove()
@@ -519,19 +515,13 @@ public class PluginTest
             assertEquals(name, currentName());
             Point pinned = overlay.name();
             pinned.translate(overlay.getBounds().x, overlay.getBounds().y);
-            when(config.barStyle()).thenReturn(BarLook.THICK);
+            when(config.thinBars()).thenReturn(false);
             changed();
             assertTrue(overlay.getBounds().contains(painted(frame())));
             Point now = overlay.name();
             now.translate(overlay.getBounds().x, overlay.getBounds().y);
             assertEquals(pinned, now);
-            when(config.barStyle()).thenReturn(BarLook.NATIVE);
-            changed();
-            assertTrue(overlay.getBounds().contains(painted(frame())));
-            now = overlay.name();
-            now.translate(overlay.getBounds().x, overlay.getBounds().y);
-            assertEquals(pinned, now);
-            when(config.barStyle()).thenReturn(BarLook.THIN);
+            when(config.thinBars()).thenReturn(true);
         }
         changed();
         assertEquals(name, currentName());
@@ -558,7 +548,7 @@ public class PluginTest
                 saved.clear();
                 when(config.scale()).thenReturn(percent);
                 when(config.previousEnemies()).thenReturn(layout);
-                when(config.barStyle()).thenReturn(BarLook.THIN);
+                when(config.thinBars()).thenReturn(true);
                 plugin.shutDown();
                 launch();
                 fight(1, 20);
@@ -573,7 +563,7 @@ public class PluginTest
                 Point seen = percent == 150 ? null : currentName();
 
                 plugin.shutDown();
-                when(config.barStyle()).thenReturn(BarLook.THICK);
+                when(config.thinBars()).thenReturn(false);
                 launch();
                 fight(1, 20);
                 Point thick = overlay.name();
@@ -587,97 +577,44 @@ public class PluginTest
         }
     }
 
-    /** Up to 1.0.1, the sword took 20 pixels before the name in both looks. */
-    @Test public void aMovedBarStaysPutWhenTheUpdateRemovesTheSword() throws Exception
+    /** RuneLite saves every default, so a setting with a new default needs a key that 1.0.1 never saved. */
+    @Test public void newDefaultsReachPlayersWhoUpdate() throws Exception
     {
-        for (int percent : new int[]{100, 125, 200}) for (BarLook look : new BarLook[]{BarLook.THIN, BarLook.THICK})
+        Set<String> old = Set.of("thinBars", "barWidth");
+        for (String name : new String[]{"thinBars", "barWidth"})
+        {
+            assertFalse(old.contains(EnemyHealthConfig.class.getMethod(name).getAnnotation(ConfigItem.class).keyName()));
+        }
+        EnemyHealthConfig defaults = new EnemyHealthConfig() {};
+        assertTrue(defaults.thinBars());
+        assertEquals(180, defaults.barWidth());
+    }
+
+    /** Up to 1.0.1, a sword of 20 pixels came before the name, and the bar started thick and 220 wide. */
+    @Test public void aMovedNameStaysPutWhenTheUpdateRemovesTheSword() throws Exception
+    {
+        when(config.enemiesShown()).thenReturn(1);
+        for (int percent : new int[]{100, 125, 200})
         {
             plugin.shutDown();
             saved.clear();
-            when(config.enemiesShown()).thenReturn(1);
             when(config.scale()).thenReturn(percent);
-            when(config.barStyle()).thenReturn(look);
+            when(config.barWidth()).thenReturn(BarStyle.STANDARD_WIDTH);
             launch();
             frame();
             drag(600, 510, 300, 300);
-            Rectangle moved = new Rectangle(overlay.getBounds());
-            Point spot = (Point) saved.remove("enemyhealth.nameSpot");
-            saved.put("enemyhealth.namePosition", new Point(spot.x + 20 * percent / 100, spot.y));
+            Rectangle at = new Rectangle(overlay.getBounds());
+            // The same corner, saved by 1.0.1 for a name that stood further right and lower.
+            Point old = new Point(31 * percent / 100, 18 * percent / 100), now = overlay.name();
+            saved.put("enemyhealth.namePosition", old);
             for (int start = 0; start < 2; start++)
             {
                 plugin.shutDown();
                 launch();
                 frame();
-                assertEquals(moved, overlay.getBounds());
-                assertEquals(spot, saved.get("enemyhealth.nameSpot"));
-                assertFalse(saved.containsKey("enemyhealth.namePosition"));
+                assertEquals(new Point(at.x + old.x - now.x, at.y + old.y - now.y), overlay.getBounds().getLocation());
+                assertEquals(now, saved.get("enemyhealth.namePosition"));
             }
-        }
-    }
-
-    /** Up to 1.0.1, thin bars were a checkbox and the others were thick. */
-    @Test public void playersKeepTheBarsTheyHad() throws Exception
-    {
-        when(config.barStyle()).thenAnswer(i -> saved.get("enemyhealth.barStyle"));
-        for (String old : new String[]{"true", "false", null})
-        {
-            BarLook expected = "false".equals(old) ? BarLook.THICK : BarLook.THIN;
-            for (boolean profile : new boolean[]{false, true})
-            {
-                plugin.shutDown();
-                saved.clear();
-                if (profile) launch();
-                saved.clear();
-                // RuneLite saves the default of a new setting before the plugin starts.
-                saved.put("enemyhealth.barStyle", BarLook.THIN);
-                if (old != null) saved.put("enemyhealth.thinBars", old);
-                if (profile) post(new ProfileChanged());
-                else launch();
-                assertEquals(expected, saved.get("enemyhealth.barStyle"));
-                assertFalse(saved.containsKey("enemyhealth.thinBars"));
-                fight(1, 20);
-                assertEquals(expected == BarLook.THIN, thin(frame()));
-
-                // It only happens once, so a later choice stays, even after using an older version again.
-                for (BarLook choice : BarLook.values())
-                {
-                    saved.put("enemyhealth.barStyle", choice);
-                    saved.put("enemyhealth.thinBars", "" + (choice != BarLook.THIN));
-                    changed();
-                    plugin.shutDown();
-                    launch();
-                    assertEquals(choice, saved.get("enemyhealth.barStyle"));
-                }
-            }
-        }
-    }
-
-    /** Up to 1.0.1, the current health, the max health and the percentage were checkboxes. */
-    @Test public void playersKeepTheNumbersTheyHad() throws Exception
-    {
-        String[] keys = {"enemyhealth.showCurrentHealth", "enemyhealth.showMaxHealth", "enemyhealth.showPercentage"};
-        // Seven is every checkbox off, and -1 is a new player.
-        HealthDisplay[] expected = {HealthDisplay.BOTH, HealthDisplay.BOTH, HealthDisplay.BOTH, HealthDisplay.PERCENT,
-            HealthDisplay.HITPOINTS, HealthDisplay.HITPOINTS, HealthDisplay.HITPOINTS, HealthDisplay.NONE};
-        for (int off = -1; off < 8; off++)
-        {
-            plugin.shutDown();
-            saved.clear();
-            // Someone who tried an earlier 1.0.2 already has the other marker.
-            saved.put("enemyhealth.keptLook", "yes");
-            saved.put("enemyhealth.healthDisplay", HealthDisplay.HITPOINTS);
-            for (int i = 0; i < 3 && off >= 0; i++) saved.put(keys[i], "" + ((off >> i & 1) == 0));
-            launch();
-            assertEquals(off < 0 ? HealthDisplay.HITPOINTS : expected[off], saved.get("enemyhealth.healthDisplay"));
-            for (String key : keys) assertFalse(saved.containsKey(key));
-
-            // It only happens once, so a later choice stays, even after using an older version again.
-            saved.put("enemyhealth.healthDisplay", HealthDisplay.PERCENT);
-            for (String key : keys) saved.put(key, "true");
-            changed();
-            plugin.shutDown();
-            launch();
-            assertEquals(HealthDisplay.PERCENT, saved.get("enemyhealth.healthDisplay"));
         }
     }
 

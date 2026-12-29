@@ -20,17 +20,12 @@ if errorlevel 1 (
 )
 :java_ready
 echo Enemy Health Frame 1.0.2 - development client
-echo The settings menu has a new order. Scale and Fade timer moved up, and the text is always bold.
-echo Health display replaces three checkboxes: Hitpoints, Percent, Both or None. Your numbers carry over.
-echo Previous enemies is now called Direction. Your choice stays.
-echo Style has three looks. New players start with Thin.
-echo If you used Enemy Health before, you keep the look you had. Pick another one under Style to see it.
-echo With 2 or 3 enemies on screen, the current one has a red name in Thin, a red frame in Modern or a sword in Native.
-echo Width now starts at 180. Your saved width stays, so reset it or type 180 to see that.
+echo Everyone starts with the Thin style, 180 wide, also after using an older version.
+echo Untick Thin style for the high bar. Your other settings stay.
+echo With 2 or 3 enemies on screen, the current one has a red name in Thin or a red frame in the high one.
 echo The overlay steps aside for bosses that have their own health bar in the game.
-echo The overlay starts above the chat, on the right. If you moved it, it stays where you put it.
+echo The overlay starts above the chat, on the right. If you moved it, the name stays where you put it.
 echo Hold Alt and drag to move the overlay. Hold Alt and right-click to put it back above the chat.
-echo After you move it, the current name stays put when you change settings.
 echo Run Test-Enemy-Health.cmd to check the plugin without logging in.
 echo A JDK 17 or 21 is required. The first run downloads Gradle and RuneLite.
 call "%~dp0gradlew.bat" --no-daemon --console=plain -PruneLiteVersion=1.13.10 run

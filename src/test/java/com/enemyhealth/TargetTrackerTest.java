@@ -479,8 +479,8 @@ public class TargetTrackerTest
         {
             BarStyle style = new BarStyle(new EnemyHealthConfig()
             {
-                @Override public BarLook barStyle() { return thick ? BarLook.THICK : BarLook.THIN; }
-                @Override public HealthDisplay healthDisplay() { return HealthDisplay.BOTH; }
+                @Override public boolean thinBars() { return !thick; }
+                @Override public boolean showPercentage() { return true; }
             });
             TargetTracker.Entry[] one = {entry};
             assertNotNull(BarOverlay.paint(one, BarOverlay.fills(one, style, 0), style));

@@ -26,8 +26,6 @@ final class BarOverlay extends Overlay
         new TargetTracker.Entry("Giant spider", 5, 5, 100),
         new TargetTracker.Entry("Goblin", 5, 5, 100)
     };
-    /** Right above the chat, before most other overlays there. */
-    private static final float PRIORITY = 0.9f;
     private final Client client;
     private final TargetTracker targets;
     private BarStyle style;
@@ -42,7 +40,8 @@ final class BarOverlay extends Overlay
         this.client = client;
         this.targets = targets;
         setPosition(OverlayPosition.ABOVE_CHATBOX_RIGHT);
-        setPriority(PRIORITY);
+        // Right above the chat, before most other overlays there.
+        setPriority(0.9f);
         // RuneLite draws moved overlays here too, so the bar behaves the same before and after a drag.
         setLayer(OverlayLayer.ABOVE_WIDGETS);
         addMenuEntry(RUNELITE_OVERLAY_CONFIG, OPTION_CONFIGURE, "Enemy Health Frame");
@@ -59,18 +58,14 @@ final class BarOverlay extends Overlay
     {
         this.style = style;
         image = null;
-        getBounds().setSize(scaled(TargetStrip.size(style), style.scale));
-    }
-
-    double scale()
-    {
-        return style.scale;
+        getBounds().setSize(scaled());
     }
 
     /** The bottom-left corner of the current target's name, from the top-left corner of the overlay. */
     Point name()
     {
-        return TargetStrip.name(style);
+        Point full = TargetStrip.name(style);
+        return new Point((int) Math.round(full.x * style.scale), (int) Math.round(full.y * style.scale));
     }
 
     private TargetTracker.Entry[] entries()
@@ -80,9 +75,10 @@ final class BarOverlay extends Overlay
         return now;
     }
 
-    private static Dimension scaled(Dimension full, double scale)
+    private Dimension scaled()
     {
-        return new Dimension((int) Math.round(full.width * scale), (int) Math.round(full.height * scale));
+        Dimension full = TargetStrip.size(style);
+        return new Dimension((int) Math.round(full.width * style.scale), (int) Math.round(full.height * style.scale));
     }
 
     @Override
@@ -92,16 +88,17 @@ final class BarOverlay extends Overlay
         // Real enemies always come first, so the preview can't be mistaken for one in a fight.
         if (style.preview && Arrays.stream(now).allMatch(Objects::isNull)) now = Arrays.copyOf(PREVIEW, now.length);
         Point[] fills = fills(now, style, client.getGameCycle());
+        Dimension size = scaled();
         // Entries never change, so the same objects and fills mean the same picture.
         if (image == null || !Arrays.equals(painted, now) || !Arrays.equals(filled, fills))
         {
-            image = paint(now, fills, style);
+            image = enlarge(paint(now, fills, style), size);
             painted = now;
             filled = fills;
         }
         g.drawImage(image, 0, 0, null);
         // Keep our size without an enemy, so the bar can still be moved.
-        return scaled(TargetStrip.size(style), style.scale);
+        return size;
     }
 
     static Point[] fills(TargetTracker.Entry[] now, BarStyle style, int cycle)
@@ -111,26 +108,23 @@ final class BarOverlay extends Overlay
         return fills;
     }
 
-    /** The whole overlay. Text goes on after the bars are scaled, so it can sit exactly in the middle. */
+    /** The whole bar at its original size. */
     static BufferedImage paint(TargetTracker.Entry[] now, Point[] fills, BarStyle style)
     {
         Dimension size = TargetStrip.size(style);
-        BufferedImage bars = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB_PRE);
-        Graphics2D g = bars.createGraphics();
-        TargetStrip.paintBars(g, now, fills, style);
-        g.dispose();
-        bars = enlarge(bars, scaled(size, style.scale));
-        g = bars.createGraphics();
-        TargetStrip.paintText(g, now, style);
-        g.dispose();
-        return bars;
-    }
-
-    /** Draws a small picture this many times as big. */
-    static void draw(Graphics2D g, BufferedImage picture, long x, long y, double times)
-    {
-        Dimension size = scaled(new Dimension(picture.getWidth(), picture.getHeight()), times);
-        g.drawImage(enlarge(picture, size), (int) x, (int) y, null);
+        BufferedImage bar = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = bar.createGraphics();
+        try
+        {
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
+            TargetStrip.paint(g, now, fills, style);
+        }
+        finally
+        {
+            g.dispose();
+        }
+        return bar;
     }
 
     /**

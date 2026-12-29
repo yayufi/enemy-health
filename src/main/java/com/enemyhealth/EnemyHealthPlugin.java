@@ -32,7 +32,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 )
 public class EnemyHealthPlugin extends Plugin
 {
-    private static final String NAME_KEY = "nameSpot", OLD_NAME_KEY = "namePosition", LOOK_KEY = "keptLook", HEALTH_KEY = "keptHealth";
+    private static final String NAME_KEY = "namePosition";
     @Inject private Client client;
     @Inject private ClientThread clientThread;
     @Inject private NPCManager npcs;
@@ -69,51 +69,10 @@ public class EnemyHealthPlugin extends Plugin
         TargetTracker targets = tracker;
         BarOverlay bar = overlay;
         clientThread.invokeLater(() -> {
-            keepLook();
-            keepHealth();
             targets.setSeconds(config.fadeTimer());
             bar.setStyle(new BarStyle(config));
             keepPlace(bar);
         });
-    }
-
-    // Up to 1.0.1 there was only a thinBars checkbox. Players who used it keep the bars they had, and
-    // everyone else starts with the default.
-    private void keepLook()
-    {
-        String thin = saved("thinBars");
-        if (alreadyKept(LOOK_KEY) || thin == null) return;
-        configs.setConfiguration(EnemyHealthConfig.GROUP, "barStyle", "true".equals(thin) ? BarLook.THIN : BarLook.THICK);
-        configs.unsetConfiguration(EnemyHealthConfig.GROUP, "thinBars");
-    }
-
-    // There were three checkboxes for the numbers too. The current and the max health now go together.
-    private void keepHealth()
-    {
-        String current = saved("showCurrentHealth"), max = saved("showMaxHealth"), percent = saved("showPercentage");
-        if (alreadyKept(HEALTH_KEY) || current == null && max == null && percent == null) return;
-        // The first two were on by default.
-        boolean hitpoints = !"false".equals(current) || !"false".equals(max), percentage = "true".equals(percent);
-        configs.setConfiguration(EnemyHealthConfig.GROUP, "healthDisplay", hitpoints
-            ? percentage ? HealthDisplay.BOTH : HealthDisplay.HITPOINTS
-            : percentage ? HealthDisplay.PERCENT : HealthDisplay.NONE);
-        for (String key : new String[]{"showCurrentHealth", "showMaxHealth", "showPercentage"})
-        {
-            configs.unsetConfiguration(EnemyHealthConfig.GROUP, key);
-        }
-    }
-
-    // Old settings are only looked at once in every profile, so they never undo a newer choice.
-    private boolean alreadyKept(String key)
-    {
-        if (saved(key) != null) return true;
-        configs.setConfiguration(EnemyHealthConfig.GROUP, key, "yes");
-        return false;
-    }
-
-    private String saved(String key)
-    {
-        return configs.getConfiguration(EnemyHealthConfig.GROUP, key);
     }
 
     /**
@@ -124,17 +83,6 @@ public class EnemyHealthPlugin extends Plugin
     private void keepPlace(BarOverlay bar)
     {
         Point now = bar.name(), before = configs.getConfiguration(EnemyHealthConfig.GROUP, NAME_KEY, Point.class);
-        Point old = configs.getConfiguration(EnemyHealthConfig.GROUP, OLD_NAME_KEY, Point.class);
-        if (old != null)
-        {
-            configs.unsetConfiguration(EnemyHealthConfig.GROUP, OLD_NAME_KEY);
-            if (before == null)
-            {
-                // Up to 1.0.1 a sword of 20 pixels came before the name. Without it, the bar itself stays put.
-                before = new Point(old.x - (int) Math.round(20 * bar.scale()), old.y);
-                configs.setConfiguration(EnemyHealthConfig.GROUP, NAME_KEY, before);
-            }
-        }
         if (now.equals(before)) return;
         configs.setConfiguration(EnemyHealthConfig.GROUP, NAME_KEY, now);
         Point corner = bar.getPreferredLocation();
