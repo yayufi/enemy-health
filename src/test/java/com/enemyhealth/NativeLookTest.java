@@ -6,7 +6,7 @@ import java.awt.image.BufferedImage;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-/** The layout of the game's own boss bar. */
+/** The boxed bars. */
 public class NativeLookTest
 {
     private static final int ORANGE = 0xffff981f, RED = 0xffff0000, GOLD = 0xffdd941d, WHITE = 0xffeaeaea, GREEN = 0xff1f7f2c, DAMAGE = 0xffc79a1c;

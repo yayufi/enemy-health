@@ -3,7 +3,7 @@ package com.enemyhealth;
 /** What the bars look like. The settings save these names, so only the labels can change. */
 public enum BarLook
 {
-    /** The layout of the game's own boss bar. */
+    /** A boxed bar with the name on its own line above the health. */
     NATIVE("Native"),
     /** A high bar with everything inside, which was the default up to 1.0.1. */
     THICK("Modern"),

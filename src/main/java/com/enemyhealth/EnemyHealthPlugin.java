@@ -15,7 +15,6 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
-import net.runelite.client.events.PluginMessage;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.plugins.Plugin;
@@ -148,14 +147,6 @@ public class EnemyHealthPlugin extends Plugin
     public void onConfigChanged(ConfigChanged event)
     {
         if (EnemyHealthConfig.GROUP.equals(event.getGroup())) loadSettings();
-    }
-
-    /** Other plugins can send "currentOnly" to use the room of the previous enemies for a moment. */
-    @Subscribe
-    public void onPluginMessage(PluginMessage message)
-    {
-        if (!EnemyHealthConfig.GROUP.equals(message.getNamespace())) return;
-        if ("currentOnly".equals(message.getName())) overlay.showCurrentOnly();
     }
 
     // After RuneLite has loaded the new profile's overlay positions.

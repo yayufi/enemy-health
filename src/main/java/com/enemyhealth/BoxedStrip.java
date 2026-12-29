@@ -5,7 +5,7 @@ import java.awt.Point;
 import java.awt.image.BufferedImage;
 import static com.enemyhealth.TargetStrip.box;
 
-/** Draws an enemy with the layout of the game's own boss bar, in our colors. */
+/** Draws an enemy as a boxed bar with the name on its own line above the health. */
 final class BoxedStrip
 {
     /** The room for the name and for the health, and all of it with the lines. */

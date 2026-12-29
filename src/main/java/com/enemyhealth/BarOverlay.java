@@ -26,15 +26,11 @@ final class BarOverlay extends Overlay
         new TargetTracker.Entry("Giant spider", 5, 5, 100),
         new TargetTracker.Entry("Goblin", 5, 5, 100)
     };
-    /** Right above the chat, with a spot left before it for a boss bar. */
+    /** Right above the chat, before most other overlays there. */
     private static final float PRIORITY = 0.9f;
-    /** How long a request to show only the current enemy lasts. The game counts 50 cycles a second. */
-    private static final int CURRENT_ONLY = 75;
     private final Client client;
     private final TargetTracker targets;
     private BarStyle style;
-    /** The cycle after which the previous enemies show again. */
-    private volatile int currentOnlyUntil;
     // The bar is only drawn again when a reading or a setting changes.
     private BufferedImage image;
     private TargetTracker.Entry[] painted;
@@ -66,15 +62,6 @@ final class BarOverlay extends Overlay
         getBounds().setSize(scaled(TargetStrip.size(style), style.scale));
     }
 
-    /**
-     * Leaves out the previous enemies for a moment. The one who asks has to repeat it, so they
-     * always come back, and the overlay keeps its size, so nothing moves.
-     */
-    void showCurrentOnly()
-    {
-        currentOnlyUntil = client.getGameCycle() + CURRENT_ONLY;
-    }
-
     double scale()
     {
         return style.scale;
@@ -104,9 +91,7 @@ final class BarOverlay extends Overlay
         TargetTracker.Entry[] now = entries();
         // Real enemies always come first, so the preview can't be mistaken for one in a fight.
         if (style.preview && Arrays.stream(now).allMatch(Objects::isNull)) now = Arrays.copyOf(PREVIEW, now.length);
-        int cycle = client.getGameCycle();
-        if (cycle < currentOnlyUntil) Arrays.fill(now, 1, now.length, null);
-        Point[] fills = fills(now, style, cycle);
+        Point[] fills = fills(now, style, client.getGameCycle());
         // Entries never change, so the same objects and fills mean the same picture.
         if (image == null || !Arrays.equals(painted, now) || !Arrays.equals(filled, fills))
         {

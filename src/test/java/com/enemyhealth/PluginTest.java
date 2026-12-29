@@ -37,7 +37,6 @@ import net.runelite.client.config.Keybind;
 import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.events.ConfigChanged;
-import net.runelite.client.events.PluginMessage;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.input.KeyManager;
@@ -325,13 +324,13 @@ public class PluginTest
         changed();
         // RuneLite places everything under the game's interfaces first. After that, the priority decides.
         Overlay under = other(OverlayLayer.UNDER_WIDGETS), above = other(OverlayLayer.ABOVE_WIDGETS);
-        Overlay boss = other(OverlayLayer.ABOVE_WIDGETS);
-        boss.setPriority(Overlay.PRIORITY_HIGHEST);
-        for (Overlay one : new Overlay[]{above, under, boss}) rl.getInstance(OverlayManager.class).add(one);
+        Overlay first = other(OverlayLayer.ABOVE_WIDGETS);
+        first.setPriority(Overlay.PRIORITY_HIGHEST);
+        for (Overlay one : new Overlay[]{above, under, first}) rl.getInstance(OverlayManager.class).add(one);
         frame();
         frame();
         assertEquals(new Rectangle(614, 510, 100, 20), under.getBounds());
-        assertEquals(new Rectangle(614, 488, 100, 20), boss.getBounds());
+        assertEquals(new Rectangle(614, 488, 100, 20), first.getBounds());
         assertEquals(new Rectangle(542, 450, 172, 36), overlay.getBounds());
         assertEquals(new Rectangle(614, 428, 100, 20), above.getBounds());
     }
@@ -371,58 +370,6 @@ public class PluginTest
             changed();
             frame();
             assertEquals(edited[1], overlay.getBounds().width);
-        }
-    }
-
-    @Test public void anotherPluginCanUseTheRoomOfThePreviousEnemiesForAMoment()
-    {
-        for (int i = 1; i <= 3; i++) fight(i, 20);
-        int cycle = 1000;
-        for (boolean preview : new boolean[]{false, true})
-        {
-            if (preview)
-            {
-                when(player.getInteracting()).thenReturn(null);
-                for (int i = 0; i < 20; i++) post(new GameTick());
-                when(config.showPreview()).thenReturn(true);
-            }
-            for (PreviousEnemies layout : PreviousEnemies.values())
-            {
-                for (BarLook look : BarLook.values())
-                {
-                    when(config.previousEnemies()).thenReturn(layout);
-                    when(config.barStyle()).thenReturn(look);
-                    when(client.getGameCycle()).thenReturn(cycle += 1000);
-                    changed();
-                    BufferedImage all = frame();
-                    Rectangle bounds = new Rectangle(overlay.getBounds());
-                    Point name = overlay.name();
-                    // Messages for other plugins, or with another name, do nothing.
-                    post(new PluginMessage("bosshealth", "currentOnly"));
-                    post(new PluginMessage("enemyhealth", "somethingElse"));
-                    assertTrue(same(all, frame()));
-
-                    post(new PluginMessage("enemyhealth", "currentOnly"));
-                    for (int later : new int[]{0, 50, 74})
-                    {
-                        when(client.getGameCycle()).thenReturn(cycle + later);
-                        BufferedImage one = frame();
-                        assertEquals(bounds, overlay.getBounds());
-                        assertEquals(name, overlay.name());
-                        Rectangle drawn = painted(one);
-                        assertTrue(drawn.width <= 172 && drawn.height <= (look == BarLook.NATIVE ? 50 : 36));
-                        assertTrue(drawn.contains(bounds.x + name.x, bounds.y + name.y));
-                        // A single enemy needs no red name, red line or sword.
-                        for (int mark : new int[]{0xffff0000, 0xffdd941d}) assertEquals(-1, lowest(one, mark).y);
-                    }
-                    // Asking again keeps it going, and it ends by itself.
-                    post(new PluginMessage("enemyhealth", "currentOnly"));
-                    when(client.getGameCycle()).thenReturn(cycle + 74 + 74);
-                    assertFalse(same(all, frame()));
-                    when(client.getGameCycle()).thenReturn(cycle + 74 + 75);
-                    assertTrue(same(all, frame()));
-                }
-            }
         }
     }
 
