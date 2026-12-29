@@ -31,11 +31,11 @@ public interface EnemyHealthConfig extends Config
         return null;
     }
 
-    @ConfigSection(position = 2, name = "General settings", description = "How the bar looks and what it shows.")
+    @ConfigSection(position = 2, name = "General settings", description = "How the overlay looks and what it shows.")
     String GENERAL = "general";
 
-    @ConfigItem(position = 0, section = GENERAL, keyName = "barStyle", name = "Bar style",
-        description = "Changes the look of the bar.")
+    @ConfigItem(position = 0, section = GENERAL, keyName = "barStyle", name = "Style",
+        description = "Changes the look of the overlay.")
     default BarLook barStyle()
     {
         return BarLook.THIN;
@@ -43,8 +43,8 @@ public interface EnemyHealthConfig extends Config
 
     @Range(min = BarStyle.MIN_WIDTH, max = BarStyle.MAX_WIDTH)
     @Units(Units.PIXELS)
-    @ConfigItem(position = 1, section = GENERAL, keyName = "barWidth", name = "Bar width",
-        description = "Makes the bar longer or shorter.")
+    @ConfigItem(position = 1, section = GENERAL, keyName = "barWidth", name = "Width",
+        description = "Makes the overlay wider or narrower.")
     default int barWidth()
     {
         return BarStyle.STANDARD_WIDTH;

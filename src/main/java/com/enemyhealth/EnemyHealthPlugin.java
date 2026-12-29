@@ -22,9 +22,9 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-    name = "Enemy Health",
+    name = "Enemy Health Frame",
     internalName = "enemy-health",
-    description = "Improved health bar for enemies",
+    description = "Improved health overlay for enemies",
     tags = {
         "enemy", "health", "hp", "hitpoints", "target", "opponent", "npc", "monster", "boss", "combat", "damage",
         "barrage", "bar", "overlay"

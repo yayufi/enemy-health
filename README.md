@@ -1,10 +1,10 @@
-# <img src="icon.png" alt="" width="48" height="32"> Enemy Health
+# <img src="icon.png" alt="" width="48" height="32"> Enemy Health Frame
 
-**Improved health bar for enemies.**
+**Improved health overlay for enemies.**
 
 Reads monsters and their health straight from the game, so new ones work on day one.
 
-<p><img src="docs/Unicorn.png" alt="Fighting a Unicorn, with its name and 9/19 health above a thin green and red bar over the chat" width="765"></p>
+<p><img src="docs/Unicorn.png" alt="Fighting a Unicorn, with its name and 9/19 health in the Thin overlay above the chat" width="765"></p>
 
 ## Choose from three styles
 
@@ -14,7 +14,7 @@ Shows recent damage inflicted.
 
 ## Show up to three enemies at once
 
-<p><img src="docs/Barrage.png" alt="Barraging Greater Nechryaels in the Catacombs of Kourend, with three health bars in a row above the game frame and other overlays lined up to the right" width="765"></p>
+<p><img src="docs/Barrage.png" alt="Barraging Greater Nechryaels in the Catacombs of Kourend, with three health overlays in a row above the game frame and other overlays lined up to the right" width="765"></p>
 
 *Placed outside the game frame using the [Reframe](https://runelite.net/plugin-hub/show/reframe) plugin.*
 
@@ -38,6 +38,6 @@ On Linux or macOS, run these from the project folder:
 
 ## License
 
-Enemy Health's source code is licensed under the [BSD 2-Clause license](LICENSE). The Gradle wrapper has its own [license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
+Enemy Health Frame's source code is licensed under the [BSD 2-Clause license](LICENSE). The Gradle wrapper has its own [license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
 
 > Created using intellectual property belonging to Jagex Limited under the terms of Jagex's Fan Content Policy. This content is not endorsed by or affiliated with Jagex.
