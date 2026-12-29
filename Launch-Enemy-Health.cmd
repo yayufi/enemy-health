@@ -19,7 +19,7 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Enemy Health Frame 1.0.2 - development client
+echo Enemy Health 1.0.2 - development client
 echo Everyone starts with the Thin style, 180 wide, also after using an older version.
 echo Untick Thin style for the high bar. Your other settings stay.
 echo With 2 or 3 enemies on screen, the current one has a red name in Thin or a red frame in the high one.

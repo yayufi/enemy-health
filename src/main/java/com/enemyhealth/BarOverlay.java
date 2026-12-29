@@ -44,7 +44,7 @@ final class BarOverlay extends Overlay
         setPriority(0.9f);
         // RuneLite draws moved overlays here too, so the bar behaves the same before and after a drag.
         setLayer(OverlayLayer.ABOVE_WIDGETS);
-        addMenuEntry(RUNELITE_OVERLAY_CONFIG, OPTION_CONFIGURE, "Enemy Health Frame");
+        addMenuEntry(RUNELITE_OVERLAY_CONFIG, OPTION_CONFIGURE, "Enemy Health");
         setStyle(style);
     }
 

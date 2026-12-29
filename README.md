@@ -1,4 +1,4 @@
-# <img src="icon.png" alt="" width="48" height="32"> Enemy Health Frame
+# <img src="icon.png" alt="" width="48" height="32"> Enemy Health
 
 **Improved health overlay for enemies.**
 
@@ -38,6 +38,6 @@ On Linux or macOS, run these from the project folder:
 
 ## License
 
-Enemy Health Frame's source code is licensed under the [BSD 2-Clause license](LICENSE). The Gradle wrapper has its own [license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
+Enemy Health's source code is licensed under the [BSD 2-Clause license](LICENSE). The Gradle wrapper has its own [license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
 
 > Created using intellectual property belonging to Jagex Limited under the terms of Jagex's Fan Content Policy. This content is not endorsed by or affiliated with Jagex.
