@@ -1,32 +1,22 @@
 # <img src="icon.png" alt="" width="48" height="32"> Enemy Health
 
-**Shows the health of your current and previous enemies.** A clean, simple health bar that remembers who you were fighting.
+**Enemy health, the way it should look.**
 
-**Future-proof.** It reads enemies and their health bars straight from the game, so new monsters work the day they come out.
+Reads monsters and their health straight from the game, so new ones work on day one.
 
-<p><img src="docs/Unicorn.png" alt="Fighting a Unicorn with a thick health bar at the top of the game showing 16/19, with the last hit of 3 in yellow" width="765"></p>
+<p><img src="docs/Unicorn.png" alt="Fighting a Unicorn, with its name and 9/19 health above a thin green and red bar over the chat" width="765"></p>
 
-The sword marks your current enemy, and the yellow depicts the most recent damage inflicted.
+## Choose from three styles
 
-Want to see more than one? Set **Enemies shown** to 2 or 3. The last enemies you fought stay on screen with the health you left them at, and so do the ones you barrage.
+Shows recent damage inflicted.
 
-## Put it anywhere
+<p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin, Modern and Native styles, with the last hit in yellow or, in Native, gray" width="765"></p>
 
-<p><img src="docs/Gauntlet.png" alt="Thin health bars at the top of the Gauntlet: a Crystalline Spider at 6/12 health with a sword and a red name, and a defeated Crystalline Bat above it" width="765"></p>
-
-Prefer these slimmer bars? Enable **Thin bars**.
-
-<p><img src="docs/Brutus.png" alt="Fighting Brutus with a thin, wide health bar in the bottom left showing 49/58 and 84%" width="765"></p>
+## Show up to three enemies at once
 
 <p><img src="docs/Barrage.png" alt="Barraging Greater Nechryaels in the Catacombs of Kourend, with three health bars in a row above the game frame and other overlays lined up to the right" width="765"></p>
 
 *Placed outside the game frame using the [Reframe](https://runelite.net/plugin-hub/show/reframe) plugin.*
-
-## Good to know
-
-- **Using Opponent Information too?** Untick **Show opponent health overlay** in its settings so you don't see two health bars.
-- **A ~ before the health** means it's an estimate. For enemies with a lot of health, the game only shares a rough health bar.
-- **Brand new monsters** show a percentage until RuneLite knows their max health.
 
 ## Feedback and support
 

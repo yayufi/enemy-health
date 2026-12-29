@@ -19,13 +19,18 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Enemy Health 1.0.0 - development client
-echo Switching enemies moves the previous one to the left, or where Previous enemies says.
-echo Set Fade timer to 60 in the plugin's settings to test switching slowly.
-echo Bar width makes only the health bars longer. Scale makes everything bigger.
+echo Enemy Health 1.0.2 - development client
+echo The settings menu has a new order. Scale and Fade timer moved up, and the text is always bold.
+echo Health display replaces three checkboxes: Hitpoints, Percent, Both or None. Your numbers carry over.
+echo Previous enemies is now called Direction. Your choice stays.
+echo Bar style has three looks. New players start with Thin.
+echo If you used Enemy Health before, you keep the bars you had. Pick another look under Bar style to see it.
+echo With 2 or 3 enemies on screen, the current one has a red name in Thin, a red frame in Modern or a sword in Native.
+echo Bar width now starts at 180. Your saved width stays, so reset it or type 180 to see that.
 echo The bar steps aside for bosses that have their own health bar in the game.
-echo Hold Alt and drag to move the bar. Hold Alt and right-click to put it back.
-echo After you move it, the red name stays put when you change settings.
+echo The bar starts above the chat, on the right. A bar you moved stays where you put it.
+echo Hold Alt and drag to move the bar. Hold Alt and right-click to put it back above the chat.
+echo After you move it, the current name stays put when you change settings.
 echo Run Test-Enemy-Health.cmd to check the plugin without logging in.
 echo A JDK 17 or 21 is required. The first run downloads Gradle and RuneLite.
 call "%~dp0gradlew.bat" --no-daemon --console=plain -PruneLiteVersion=1.13.10 run

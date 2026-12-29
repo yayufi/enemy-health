@@ -388,19 +388,17 @@ public class TargetTrackerTest
         }
     }
 
-    @Test public void unknownMaximumShowsAPercentageAndRoundedBarsAnEstimate()
+    @Test public void unknownMaximumShowsAPercentageUntilRuneLiteKnowsIt()
     {
         NPC cow = npc("Cow");
         when(npcs.getHealth(5)).thenReturn(null);
         fight(cow, 14);
         assertEquals(-1, tracker.get(0).max);
         assertEquals(48, tracker.get(0).percent);
-        assertTrue(tracker.get(0).estimated);
         when(npcs.getHealth(5)).thenReturn(600);
         tracker.update();
         assertEquals(600, tracker.get(0).max);
         assertEquals(290, tracker.get(0).hp);
-        assertTrue(tracker.get(0).estimated);
     }
 
     /** New enemies after a game update, and ones that are only half there while they appear or vanish. */
@@ -481,8 +479,8 @@ public class TargetTrackerTest
         {
             BarStyle style = new BarStyle(new EnemyHealthConfig()
             {
-                @Override public boolean thinBars() { return !thick; }
-                @Override public boolean showPercentage() { return true; }
+                @Override public BarLook barStyle() { return thick ? BarLook.THICK : BarLook.THIN; }
+                @Override public HealthDisplay healthDisplay() { return HealthDisplay.BOTH; }
             });
             TargetTracker.Entry[] one = {entry};
             assertNotNull(BarOverlay.paint(one, BarOverlay.fills(one, style, 0), style));

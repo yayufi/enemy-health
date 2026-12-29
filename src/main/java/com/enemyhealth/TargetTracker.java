@@ -37,23 +37,21 @@ final class TargetTracker
         private static final int TOGETHER = 40;
         final String name;
         final int hp, max, percent;
-        final boolean estimated;
         /** How full the bar was before the latest hit, and when that hit landed. */
         private final double before;
         private final int hitAt;
 
-        Entry(String name, int hp, int max, int percent, boolean estimated)
+        Entry(String name, int hp, int max, int percent)
         {
-            this(name, hp, max, percent, estimated, 0, 0);
+            this(name, hp, max, percent, 0, 0);
         }
 
-        private Entry(String name, int hp, int max, int percent, boolean estimated, double before, int hitAt)
+        private Entry(String name, int hp, int max, int percent, double before, int hitAt)
         {
             this.name = name;
             this.hp = hp;
             this.max = max;
             this.percent = percent;
-            this.estimated = estimated;
             this.before = before;
             this.hitAt = hitAt;
         }
@@ -78,7 +76,7 @@ final class TargetTracker
 
         Entry hitFrom(double before, int cycle)
         {
-            return new Entry(name, hp, max, percent, estimated, before, cycle);
+            return new Entry(name, hp, max, percent, before, cycle);
         }
 
         /** This reading as the next one after an older reading of the same enemy. */
@@ -169,7 +167,7 @@ final class TargetTracker
         {
             if (target.dead()) return;
             Entry old = target.entry;
-            target.entry = next(target, new Entry(old.name, 0, old.max, 0, false));
+            target.entry = next(target, new Entry(old.name, 0, old.max, 0));
             // A previous target keeps the time it had left.
             if (target == targets.get(0)) target.since = tick;
         }
@@ -389,10 +387,10 @@ final class TargetTracker
         String name = name(actor);
         if (name.isEmpty()) return null;
         int max = maxHp(actor);
-        if (killed) return new Entry(name, 0, max, 0, false);
+        if (killed) return new Entry(name, 0, max, 0);
         int scale = actor.getHealthScale(), ratio = actor.getHealthRatio();
         if (scale <= 0 || ratio <= 0 || ratio > scale) return null;
-        if (max < 0) return new Entry(name, -1, -1, percent(ratio, scale), true);
+        if (max < 0) return new Entry(name, -1, -1, percent(ratio, scale));
         // Like Opponent Information, use the middle of the HP values that can produce this bar.
         long low = 1, high = max;
         if (scale > 1)
@@ -400,9 +398,9 @@ final class TargetTracker
             low = Math.max(1, ((long) max * (ratio - 1) + scale - 2) / (scale - 1));
             high = Math.min(max, ((long) max * ratio - 1) / (scale - 1));
         }
-        if (low > high) return new Entry(name, -1, -1, percent(ratio, scale), true);
+        if (low > high) return new Entry(name, -1, -1, percent(ratio, scale));
         int hp = (int) ((low + high + 1) / 2);
-        return new Entry(name, hp, max, percent(hp, max), low != high);
+        return new Entry(name, hp, max, percent(hp, max));
     }
 
     private int maxHp(Actor actor)

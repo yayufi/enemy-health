@@ -15,20 +15,26 @@ import static net.runelite.api.MenuAction.RUNELITE_OVERLAY_CONFIG;
 import static net.runelite.client.ui.overlay.OverlayManager.OPTION_CONFIGURE;
 
 /**
- * The visible bar. RuneLite moves, saves and resets it like any other overlay. Dynamic keeps it out
- * of the snap corners, where something this wide would push the other overlays aside.
+ * The visible bar. It starts in RuneLite's anchor above the right side of the chat, and RuneLite
+ * moves, saves and resets it like any other overlay.
  */
 final class BarOverlay extends Overlay
 {
     /** Made-up enemies for trying out the settings. The longest name comes first, so it always shows. */
     private static final TargetTracker.Entry[] PREVIEW = {
-        new TargetTracker.Entry("Corrupted Scorpion", 38, 38, 100, false),
-        new TargetTracker.Entry("Giant spider", 5, 5, 100, false),
-        new TargetTracker.Entry("Goblin", 5, 5, 100, false)
+        new TargetTracker.Entry("Corrupted Scorpion", 38, 38, 100),
+        new TargetTracker.Entry("Giant spider", 5, 5, 100),
+        new TargetTracker.Entry("Goblin", 5, 5, 100)
     };
+    /** Right above the chat, with a spot left before it for a boss bar. */
+    private static final float PRIORITY = 0.9f;
+    /** How long a request to show only the current enemy lasts. The game counts 50 cycles a second. */
+    private static final int CURRENT_ONLY = 75;
     private final Client client;
     private final TargetTracker targets;
     private BarStyle style;
+    /** The cycle after which the previous enemies show again. */
+    private volatile int currentOnlyUntil;
     // The bar is only drawn again when a reading or a setting changes.
     private BufferedImage image;
     private TargetTracker.Entry[] painted;
@@ -39,10 +45,8 @@ final class BarOverlay extends Overlay
         super(plugin);
         this.client = client;
         this.targets = targets;
-        setPosition(OverlayPosition.DYNAMIC);
-        setMovable(true);
-        // A snap corner would move the current target whenever the bar changes size.
-        setSnappable(false);
+        setPosition(OverlayPosition.ABOVE_CHATBOX_RIGHT);
+        setPriority(PRIORITY);
         // RuneLite draws moved overlays here too, so the bar behaves the same before and after a drag.
         setLayer(OverlayLayer.ABOVE_WIDGETS);
         addMenuEntry(RUNELITE_OVERLAY_CONFIG, OPTION_CONFIGURE, "Enemy Health");
@@ -59,14 +63,27 @@ final class BarOverlay extends Overlay
     {
         this.style = style;
         image = null;
-        getBounds().setSize(scaled());
+        getBounds().setSize(scaled(TargetStrip.size(style), style.scale));
+    }
+
+    /**
+     * Leaves out the previous enemies for a moment. The one who asks has to repeat it, so they
+     * always come back, and the overlay keeps its size, so nothing moves.
+     */
+    void showCurrentOnly()
+    {
+        currentOnlyUntil = client.getGameCycle() + CURRENT_ONLY;
+    }
+
+    double scale()
+    {
+        return style.scale;
     }
 
     /** The bottom-left corner of the current target's name, from the top-left corner of the overlay. */
     Point name()
     {
-        Point full = TargetStrip.name(style);
-        return new Point((int) Math.round(full.x * style.scale), (int) Math.round(full.y * style.scale));
+        return TargetStrip.name(style);
     }
 
     private TargetTracker.Entry[] entries()
@@ -76,19 +93,9 @@ final class BarOverlay extends Overlay
         return now;
     }
 
-    private Dimension scaled()
+    private static Dimension scaled(Dimension full, double scale)
     {
-        Dimension full = TargetStrip.size(style);
-        return new Dimension((int) Math.round(full.width * style.scale), (int) Math.round(full.height * style.scale));
-    }
-
-    /** Set the default spot before RuneLite reads our bounds. A saved position always wins. */
-    void place()
-    {
-        if (getPreferredLocation() != null) return;
-        Dimension size = scaled();
-        Point spot = BarPlacement.find(client, size.width, size.height);
-        if (spot != null) getBounds().setBounds(spot.x, spot.y, size.width, size.height);
+        return new Dimension((int) Math.round(full.width * scale), (int) Math.round(full.height * scale));
     }
 
     @Override
@@ -97,18 +104,19 @@ final class BarOverlay extends Overlay
         TargetTracker.Entry[] now = entries();
         // Real enemies always come first, so the preview can't be mistaken for one in a fight.
         if (style.preview && Arrays.stream(now).allMatch(Objects::isNull)) now = Arrays.copyOf(PREVIEW, now.length);
-        Point[] fills = fills(now, style, client.getGameCycle());
-        Dimension size = scaled();
+        int cycle = client.getGameCycle();
+        if (cycle < currentOnlyUntil) Arrays.fill(now, 1, now.length, null);
+        Point[] fills = fills(now, style, cycle);
         // Entries never change, so the same objects and fills mean the same picture.
         if (image == null || !Arrays.equals(painted, now) || !Arrays.equals(filled, fills))
         {
-            image = enlarge(paint(now, fills, style), size);
+            image = paint(now, fills, style);
             painted = now;
             filled = fills;
         }
         g.drawImage(image, 0, 0, null);
         // Keep our size without an enemy, so the bar can still be moved.
-        return size;
+        return scaled(TargetStrip.size(style), style.scale);
     }
 
     static Point[] fills(TargetTracker.Entry[] now, BarStyle style, int cycle)
@@ -118,23 +126,26 @@ final class BarOverlay extends Overlay
         return fills;
     }
 
-    /** The whole bar at its original size. */
+    /** The whole overlay. Text goes on after the bars are scaled, so it can sit exactly in the middle. */
     static BufferedImage paint(TargetTracker.Entry[] now, Point[] fills, BarStyle style)
     {
         Dimension size = TargetStrip.size(style);
-        BufferedImage bar = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB_PRE);
-        Graphics2D g = bar.createGraphics();
-        try
-        {
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
-            TargetStrip.paint(g, now, fills, style);
-        }
-        finally
-        {
-            g.dispose();
-        }
-        return bar;
+        BufferedImage bars = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = bars.createGraphics();
+        TargetStrip.paintBars(g, now, fills, style);
+        g.dispose();
+        bars = enlarge(bars, scaled(size, style.scale));
+        g = bars.createGraphics();
+        TargetStrip.paintText(g, now, style);
+        g.dispose();
+        return bars;
+    }
+
+    /** Draws a small picture this many times as big. */
+    static void draw(Graphics2D g, BufferedImage picture, long x, long y, double times)
+    {
+        Dimension size = scaled(new Dimension(picture.getWidth(), picture.getHeight()), times);
+        g.drawImage(enlarge(picture, size), (int) x, (int) y, null);
     }
 
     /**

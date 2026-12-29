@@ -3,6 +3,7 @@ package com.enemyhealth;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
 import net.runelite.client.config.Units;
 
@@ -10,74 +11,40 @@ import net.runelite.client.config.Units;
 public interface EnemyHealthConfig extends Config
 {
     String GROUP = "enemyhealth";
+    // Puts a setting's name right beside its box. The empty cell shrinks to the room there is. RuneLite adds
+    // the description to the name in the tooltip, so that one has to close the table first.
+    String INDENT = "<html><body><table cellpadding=0 cellspacing=0><tr><td width=150></td>"
+        + "<td nowrap style='padding-right:7px'>";
+    String INDENT_HELP = "</td></tr></table>";
 
-    @Range(min = 1, max = TargetTracker.SLOTS)
-    @ConfigItem(position = 0, keyName = "enemiesShown", name = "Enemies shown",
-        description = "Your current enemy, plus others you hit or fought before it.<br>"
-            + "Set to 1 to show only your current enemy.")
-    default int enemiesShown()
-    {
-        return 1;
-    }
-
-    @ConfigItem(position = 1, keyName = "previousEnemies", name = "Previous enemies",
-        description = "Where your other enemies go, next to your current one.")
-    default PreviousEnemies previousEnemies()
-    {
-        return PreviousEnemies.LEFT;
-    }
-
-    @ConfigItem(position = 2, keyName = "showCurrentHealth", name = "Show current health",
-        description = "Show how much health the enemy has left.<br>"
-            + "If RuneLite doesn't know an enemy's max health, this shows a percentage.")
-    default boolean showCurrentHealth()
-    {
-        return true;
-    }
-
-    @ConfigItem(position = 3, keyName = "showMaxHealth", name = "Show max health",
-        description = "Show how much health the enemy has when it is full.")
-    default boolean showMaxHealth()
-    {
-        return true;
-    }
-
-    @ConfigItem(position = 4, keyName = "showPercentage", name = "Show percentage",
-        description = "Show the enemy's health as a percentage.<br>Raise Bar width if this cuts off long names.")
-    default boolean showPercentage()
+    @ConfigItem(position = 0, keyName = "showPreview", name = "Show preview",
+        description = "Shows made-up enemies while you change the settings.")
+    default boolean showPreview()
     {
         return false;
     }
 
-    @ConfigItem(position = 5, keyName = "showRecentDamage", name = "Show recent damage",
-        description = "Show the health an enemy just lost in yellow for a moment.")
-    default boolean showRecentDamage()
+    // Blank lines in the settings, to set the groups apart.
+    @ConfigItem(position = 1, keyName = "space", name = " ", description = "")
+    default Void space()
     {
-        return true;
+        return null;
     }
 
-    @Range(min = 0, max = Integer.MAX_VALUE)
-    @Units(Units.SECONDS)
-    @ConfigItem(position = 6, keyName = "fadeTimer", name = "Fade timer",
-        description = "How long an enemy stays after you leave it or it dies.<br>"
-            + "Enter seconds, or 0 to keep it until newer enemies push it out.")
-    default int fadeTimer()
-    {
-        return TargetTracker.DEFAULT_SECONDS;
-    }
+    @ConfigSection(position = 2, name = "General settings", description = "How the bar looks and what it shows.")
+    String GENERAL = "general";
 
-    @ConfigItem(position = 7, keyName = "thinBars", name = "Thin bars",
-        description = "Use a slimmer bar with the name and health above it.<br>"
-            + "Your current enemy's name is red.")
-    default boolean thinBars()
+    @ConfigItem(position = 0, section = GENERAL, keyName = "barStyle", name = "Bar style",
+        description = "Changes the look of the bar.")
+    default BarLook barStyle()
     {
-        return false;
+        return BarLook.THIN;
     }
 
     @Range(min = BarStyle.MIN_WIDTH, max = BarStyle.MAX_WIDTH)
     @Units(Units.PIXELS)
-    @ConfigItem(position = 8, keyName = "barWidth", name = "Bar width",
-        description = "Make every health bar longer or shorter.<br>Longer bars leave more room for long names.")
+    @ConfigItem(position = 1, section = GENERAL, keyName = "barWidth", name = "Bar width",
+        description = "Makes the bar longer or shorter.")
     default int barWidth()
     {
         return BarStyle.STANDARD_WIDTH;
@@ -85,25 +52,60 @@ public interface EnemyHealthConfig extends Config
 
     @Range(min = BarStyle.MIN_SCALE, max = BarStyle.MAX_SCALE)
     @Units(Units.PERCENT)
-    @ConfigItem(position = 9, keyName = "scale", name = "Scale",
-        description = "Make everything bigger, text included.<br>100%, 200% and 300% are the sharpest.")
+    @ConfigItem(position = 2, section = GENERAL, keyName = "scale", name = "Scale",
+        description = "Makes everything bigger, text included.")
     default int scale()
     {
         return BarStyle.MIN_SCALE;
     }
 
-    // A blank line in the settings, to set the preview apart.
-    @ConfigItem(position = 10, keyName = "space", name = " ", description = "")
-    default Void space()
+    @ConfigItem(position = 3, section = GENERAL, keyName = "secondSpace", name = " ", description = "")
+    default Void secondSpace()
     {
         return null;
     }
 
-    @ConfigItem(position = 11, keyName = "showPreview", name = "Show preview",
-        description = "Show made-up enemies while you move the bar or change its settings.<br>"
-            + "Real enemies take their place during a fight.")
-    default boolean showPreview()
+    @ConfigItem(position = 4, section = GENERAL, keyName = "healthDisplay", name = "Health display",
+        description = "Changes how the health is shown.")
+    default HealthDisplay healthDisplay()
     {
-        return false;
+        return HealthDisplay.HITPOINTS;
+    }
+
+    @ConfigItem(position = 5, section = GENERAL, keyName = "showRecentDamage", name = "Show recent damage",
+        description = "Highlights the health the enemy just lost.")
+    default boolean showRecentDamage()
+    {
+        return true;
+    }
+
+    @Range(min = 0, max = Integer.MAX_VALUE)
+    @Units(Units.SECONDS)
+    @ConfigItem(position = 6, section = GENERAL, keyName = "fadeTimer", name = "Fade timer",
+        description = "How long an enemy stays after the fight, or 0 to keep it.")
+    default int fadeTimer()
+    {
+        return TargetTracker.DEFAULT_SECONDS;
+    }
+
+    @ConfigItem(position = 7, section = GENERAL, keyName = "thirdSpace", name = " ", description = "")
+    default Void thirdSpace()
+    {
+        return null;
+    }
+
+    @Range(min = 1, max = TargetTracker.SLOTS)
+    @ConfigItem(position = 8, section = GENERAL, keyName = "enemiesShown", name = "Enemies shown",
+        description = "How many enemies to show, your current one included.")
+    default int enemiesShown()
+    {
+        return 1;
+    }
+
+    @ConfigItem(position = 9, section = GENERAL, keyName = "previousEnemies", name = INDENT + "Direction",
+        description = INDENT_HELP + "Where your previous enemies go, next to your current one.")
+    default PreviousEnemies previousEnemies()
+    {
+        return PreviousEnemies.LEFT;
     }
 }
