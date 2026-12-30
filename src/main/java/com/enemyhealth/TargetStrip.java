@@ -62,6 +62,15 @@ final class TargetStrip
         return (style.currentHealth ? hp : "") + (style.maxHealth ? "/" + target.max : "");
     }
 
+    /** The percentage, in parentheses after the health. */
+    private static String percent(TargetTracker.Entry target, int percent, BarStyle style)
+    {
+        // Without a known maximum, the percentage is the only reading there is.
+        if (!target.known()) return style.percentage || style.currentHealth ? percent + "%" : "";
+        if (!style.percentage) return "";
+        return style.currentHealth || style.maxHealth ? " (" + percent + "%)" : percent + "%";
+    }
+
     static void paint(Graphics2D g, TargetTracker.Entry target, Point fill, BarStyle style)
     {
         int x = 9, y = 0;
@@ -72,24 +81,14 @@ final class TargetStrip
         }
         else bar(g, x, y + 21, barWidth(style), fill);
         FontMetrics bold = g.getFontMetrics(BOLD);
-        String hp = hp(target, target.hp, style), percent = "";
-        // Without a known maximum, the percentage is the only reading there is.
-        if (style.percentage || !target.known() && style.currentHealth)
-        {
-            percent = target.percent + "%";
-        }
-
         // Make room for the longest numbers this enemy can show, so its name stays put as they change.
-        String most = hp(target, target.max, style);
+        String most = hp(target, target.max, style), mostPercent = percent(target, 100, style);
         int room = style.width - NAME_X;
-        if (!percent.isEmpty()) room -= 5 + bold.stringWidth("100%");
-        if (!most.isEmpty()) room -= 5 + widest(bold, most);
+        if (!most.isEmpty() || !mostPercent.isEmpty()) room -= 5 + widest(bold, most) + bold.stringWidth(mostPercent);
 
-        int percentX = x + style.width + 1 - bold.stringWidth(percent);
-        int hpX = percentX - (percent.isEmpty() ? 0 : 5) - bold.stringWidth(hp);
-        text(g, BOLD, fit(bold, target.name, room), x + NAME_X, y + NAME_Y, WHITE);
-        text(g, BOLD, hp, hpX, y + NAME_Y, 0xfff8dc);
-        text(g, BOLD, percent, percentX, y + NAME_Y, 0xfffef7);
+        String health = hp(target, target.hp, style) + percent(target, target.percent, style);
+        text(g, fit(bold, target.name, room), x + NAME_X, y + NAME_Y, WHITE);
+        text(g, health, x + style.width + 1 - bold.stringWidth(health), y + NAME_Y, 0xfff8dc);
     }
 
     /** The width with every digit as wide as the widest one. */
@@ -161,10 +160,15 @@ final class TargetStrip
         box(g, x, y, w, 1, 0x431313);
     }
 
-    private static void text(Graphics2D g, Font font, String value, int x, int y, int rgb)
+    /** A black outline and shadow keep the text readable on snow. */
+    private static void text(Graphics2D g, String value, int x, int y, int rgb)
     {
-        g.setFont(font);
-        g.setColor(new Color(0x100c08));
+        g.setFont(BOLD);
+        g.setColor(Color.BLACK);
+        g.drawString(value, x - 1, y);
+        g.drawString(value, x + 1, y);
+        g.drawString(value, x, y - 1);
+        g.drawString(value, x, y + 1);
         g.drawString(value, x + 1, y + 1);
         g.setColor(new Color(rgb));
         g.drawString(value, x, y);

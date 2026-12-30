@@ -19,9 +19,9 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Enemy Health 1.0.2 - development client
-echo Everyone starts with the Thin style, 180 wide, also after using an older version.
-echo Untick Thin style for the high bar. Your other settings stay.
+echo Enemy Health 1.0.3 - development client
+echo New in 1.0.3: a black outline around the text, and the percentage in parentheses.
+echo Tick Show percentage to see it, and untick Thin style for the high bar.
 echo The overlay steps aside for bosses that have their own health bar in the game.
 echo The overlay starts above the chat, on the right. If you moved it, the name stays where you put it.
 echo Hold Alt and drag to move the overlay. Hold Alt and right-click to put it back above the chat.

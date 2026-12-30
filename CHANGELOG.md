@@ -2,6 +2,12 @@
 
 [Back to Enemy Health](README.md)
 
+## 1.0.3
+
+- The text has a black outline, so it stays readable on snow and other bright places.
+- The percentage is now in parentheses after the health, like 24/35 (68%). It is still off by default.
+- New README layout and screenshot.
+
 ## 1.0.2
 
 - The overlay now only shows your current enemy. Showing up to three enemies at once was removed, together with its settings, the red name and the red frame.

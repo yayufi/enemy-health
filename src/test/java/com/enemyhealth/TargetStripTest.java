@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 
 public class TargetStripTest
 {
-    private static final int CELL = 172, WHITE = 0xfffffef7;
+    private static final int CELL = 172, WHITE = 0xfffffef7, HEALTH = 0xfffff8dc;
 
     private static TargetTracker.Entry entry(String name, int hp, int max)
     {
@@ -135,6 +135,54 @@ public class TargetStripTest
         assertEquals(0, used(numbers(unknown, false, false, false)));
     }
 
+    @Test public void thePercentageIsOnlyInParenthesesAfterTheHealth()
+    {
+        TargetTracker.Entry cow = entry("Cow", 21, 30), unknown = new TargetTracker.Entry("Cow", -1, -1, 70);
+        // Alone it looks the same with and without a known maximum.
+        BufferedImage alone = numbers(cow, false, false, true);
+        assertTrue(same(alone, numbers(unknown, false, false, true)));
+        assertTrue(same(alone, numbers(unknown, true, true, true)));
+        // The parentheses push the number away from the edge.
+        int right = CELL - 9;
+        for (boolean max : new boolean[]{false, true})
+        {
+            BufferedImage both = numbers(cow, true, max, true);
+            assertFalse(same(alone.getSubimage(right - 20, 0, 20, 20), both.getSubimage(right - 20, 0, 20, 20)));
+            assertTrue(used(both) > used(alone) + used(numbers(cow, true, max, false)));
+        }
+    }
+
+    private static boolean same(BufferedImage a, BufferedImage b)
+    {
+        // The bars themselves differ a little, because a percentage is rounded.
+        for (int x = 0; x < a.getWidth(); x++) for (int y = 0; y < 20; y++) if (a.getRGB(x, y) != b.getRGB(x, y)) return false;
+        return true;
+    }
+
+    @Test public void everyLetterHasABlackOutline()
+    {
+        for (boolean thick : new boolean[]{false, true})
+        {
+            BufferedImage image = paint(entry("Abyssal demon", 21, 30), thick(thick));
+            int letters = 0;
+            for (int x = 9; x < CELL - 1; x++)
+            {
+                for (int y = 1; y < 24; y++)
+                {
+                    int rgb = image.getRGB(x, y);
+                    if (rgb != WHITE && rgb != HEALTH) continue;
+                    letters++;
+                    for (int[] next : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {1, 1}})
+                    {
+                        int beside = image.getRGB(x + next[0], y + next[1]);
+                        assertTrue(x + "," + y, beside == rgb || beside == 0xff000000);
+                    }
+                }
+            }
+            assertTrue(letters > 200);
+        }
+    }
+
     @Test public void aLongNameIsCutBeforeThePercentageIs()
     {
         TargetTracker.Entry king = entry("Eldric the Ice King", 367, 600), cow = entry("Cow", 367, 600);
@@ -221,7 +269,6 @@ public class TargetStripTest
         String name = corner(paint(cow, thin), WHITE);
         int x = Integer.parseInt(name.split(",")[0]) + after.x - before.x;
         int y = Integer.parseInt(name.split(",")[1]) + after.y - before.y;
-        // The percentage is white too, but further right and no lower.
         assertEquals(x + "," + y, corner(paint(cow, thick), WHITE));
     }
 
