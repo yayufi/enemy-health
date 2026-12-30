@@ -3,7 +3,7 @@ package com.enemyhealth;
 /** What the bar looks like. */
 public enum Look
 {
-    /** The layout of the game's own boss bar. */
+    /** A box with the name above the health. */
     NATIVE("Native"),
     /** A high bar with everything inside. */
     THICK("Modern"),

@@ -159,7 +159,7 @@ final class TargetStrip
         box(g, x + n - 1, y, 1, h, 0x80cd58);
     }
 
-    /** The layout of the game's own boss bar, in our colors. */
+    /** A box with the bar in its lower half. */
     private static void box(Graphics2D g, Point fill, BarStyle style)
     {
         int x = BOX_X + INSET, y = SPACE + BAR_Y, w = barWidth(style);
