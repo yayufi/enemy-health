@@ -151,7 +151,7 @@ public class EnemyHealthPlugin extends Plugin
     {
         // Every other kind, like healing, belongs to nobody.
         Hitsplat hit = event.getHitsplat();
-        if (hit.isMine() || hit.isOthers()) tracker.onHit(event.getActor(), hit.getAmount());
+        if (hit.isMine() || hit.isOthers()) tracker.onHit(event.getActor(), hit.getAmount(), hit.isMine());
     }
 
     @Subscribe

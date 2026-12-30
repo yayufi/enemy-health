@@ -2,6 +2,10 @@
 
 [Back to Enemy Health](README.md)
 
+## 1.0.4
+
+- Enemies hit by your cannon, barrage and other area attacks now show up too. Your current target still comes first.
+
 ## 1.0.3
 
 - New **Style** setting: Thin, Modern or Native. Native is new, a box with the name above the health. Thin is still the default.

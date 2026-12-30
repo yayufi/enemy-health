@@ -19,9 +19,9 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Enemy Health 1.0.3 - development client
-echo New in 1.0.3: a new settings menu, the Native style, and a black outline around the text.
-echo Set Health display to Both for the percentage, and tick Show preview to try the styles.
+echo Enemy Health 1.0.4 - development client
+echo New in 1.0.4: with no target, it shows the last enemy your cannon, barrage or other area attack hit.
+echo Your current target still comes first, and hits by other players bring up nothing.
 echo The overlay steps aside for bosses that have their own health bar in the game.
 echo The overlay starts above the chat, on the right. If you moved it, the name stays where you put it.
 echo Hold Alt and drag to move the overlay. Hold Alt and right-click to put it back above the chat.

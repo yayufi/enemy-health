@@ -717,6 +717,28 @@ public class PluginTest
         assertEquals(0, yellow(frame()));
     }
 
+    @Test public void aCannonBringsUpWhatItHits()
+    {
+        for (boolean mine : new boolean[]{false, true})
+        {
+            NPC cow = mock(NPC.class);
+            when(cow.getIndex()).thenReturn(2);
+            when(cow.getName()).thenReturn("Cow");
+            when(cow.getHealthScale()).thenReturn(30);
+            when(cow.getHealthRatio()).thenReturn(12);
+            Hitsplat hit = mock(Hitsplat.class);
+            when(hit.isMine()).thenReturn(mine);
+            when(hit.isOthers()).thenReturn(!mine);
+            when(hit.getAmount()).thenReturn(3);
+            HitsplatApplied event = new HitsplatApplied();
+            event.setActor(cow);
+            event.setHitsplat(hit);
+            post(event);
+            post(new GameTick());
+            assertEquals(mine, painted(frame()) != null);
+        }
+    }
+
     @Test public void hitsOnOtherEnemiesChangeNothing()
     {
         fight(1, 20);

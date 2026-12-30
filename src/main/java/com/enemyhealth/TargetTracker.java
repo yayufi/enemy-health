@@ -15,7 +15,7 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.util.Text;
 
-/** Follows the player's current target. Everything here runs on the client thread. */
+/** Follows the player's current target, or else the last enemy the player hit. Everything here runs on the client thread. */
 final class TargetTracker
 {
     static final int DEFAULT_SECONDS = 8;
@@ -90,7 +90,7 @@ final class TargetTracker
         Actor actor;
         int form;
         Entry entry;
-        /** The last tick the player was on it, or the tick it died. The timer counts from here. */
+        /** The last tick the player was on it or hit it, or the tick it died. The timer counts from here. */
         long since;
 
         boolean dead()
@@ -108,6 +108,8 @@ final class TargetTracker
     private Actor engaged, latest;
     /** What everyone was hit for since the last tick. */
     private final Map<Actor, Integer> hits = new HashMap<>();
+    /** The enemy the player hit since the last tick, such as with a cannon. */
+    private NPC struck;
 
     TargetTracker(Client client, NPCManager npcs)
     {
@@ -134,6 +136,7 @@ final class TargetTracker
         target = null;
         engaged = latest = null;
         hits.clear();
+        struck = null;
     }
 
     /** A target can be picked, killed and dropped again between two game ticks. */
@@ -142,9 +145,12 @@ final class TargetTracker
         latest = actor;
     }
 
-    void onHit(Actor actor, int amount)
+    /** Cannons and area attacks hit enemies that the player never clicked. Other players are left out of that. */
+    void onHit(Actor actor, int amount, boolean mine)
     {
         hits.merge(actor, amount, Integer::sum);
+        // When one attack hits a whole group, stay with the enemy that is already on screen.
+        if (mine && actor instanceof NPC && !hidden(actor) && (struck == null || !current(struck))) struck = (NPC) actor;
     }
 
     void onDeath(Actor actor)
@@ -179,6 +185,8 @@ final class TargetTracker
         // The game's own bar can appear a moment after the fight starts.
         if (target != null && hasGameBar(target.actor)) target = null;
         if (actor != null && hidden(actor)) actor = null;
+        // The player's own target comes first, once there is a fight.
+        if (struck != null && (actor == null || !current(actor) && read(actor, dead(actor)) == null)) actor = struck;
         if (actor != null && current(actor)) follow(actor);
         else
         {
@@ -188,6 +196,7 @@ final class TargetTracker
             else if (target != null) leave();
         }
         hits.clear();
+        struck = null;
     }
 
     /** What the player left behind keeps the health it had, once the last hit has landed. */

@@ -415,7 +415,7 @@ public class TargetTrackerTest
         shows("-");
         fight(cow, 21);
         on(boat);
-        tracker.onHit(boat, 5);
+        tracker.onHit(boat, 5, true);
         tracker.update();
         tracker.onDeath(boat);
         tracker.update();
@@ -444,7 +444,7 @@ public class TargetTrackerTest
                 when(odd.getHealthRatio()).thenReturn(bar[0]);
                 when(odd.getHealthScale()).thenReturn(bar[1]);
                 on(odd);
-                tracker.onHit(odd, 5);
+                tracker.onHit(odd, 5, true);
                 tracker.update();
                 TargetTracker.Entry entry = tracker.get();
                 assertEquals(named && bar[1] > 0 && bar[0] >= 0 && bar[0] <= bar[1], entry != null);
@@ -538,27 +538,27 @@ public class TargetTrackerTest
     {
         NPC cow = npc("Cow"), rat = npc("Rat"), imp = npc("Imp");
         on(cow);
-        tracker.onHit(cow, 6);
+        tracker.onHit(cow, 6, true);
         // Someone else's target.
-        tracker.onHit(rat, 9);
+        tracker.onHit(rat, 9, false);
         tickTo(cow, 24);
         hitFrom(30);
         on(rat);
-        tracker.onHit(rat, 30);
+        tracker.onHit(rat, 30, true);
         kill(rat);
         shows("Rat 0");
         hitFrom(30);
         // Damaged by somebody else before the player got there. Only this tick's hit counts.
         on(imp);
         tickTo(imp, -1);
-        tracker.onHit(imp, 4);
+        tracker.onHit(imp, 4, true);
         tickTo(imp, 15);
         hitFrom(19);
         // A hit on the enemy before it says nothing about the new one.
         on(cow);
         tickTo(cow, -1);
         NPC elf = npc("Elf");
-        tracker.onHit(cow, 5);
+        tracker.onHit(cow, 5, true);
         on(elf);
         tickTo(elf, 15);
         hitFrom(15);
@@ -606,7 +606,7 @@ public class TargetTrackerTest
         assertEquals(0.48, tracker.get().damage(cycle), 0.001);
     }
 
-    @Test public void otherEnemiesThatGetHitAreNeverShown()
+    @Test public void otherEnemiesThatGetHitWaitForTheTarget()
     {
         NPC cow = npc("Cow"), rat = npc("Rat");
         fight(cow, 21);
@@ -614,19 +614,131 @@ public class TargetTrackerTest
         for (int hp = 20; hp > 0; hp -= 5)
         {
             hp(rat, hp);
-            tracker.onHit(rat, 5);
-            tracker.onHit(cow, 1);
+            tracker.onHit(rat, 5, true);
+            tracker.onHit(cow, 1, true);
             tracker.update();
             shows("Cow 21");
         }
         kill(rat);
         tracker.update();
         shows("Cow 21");
-        // The same without a target, like with a cannon.
-        tracker.clear();
+    }
+
+    /** One hit, and the health it leaves. */
+    private void hit(NPC npc, int amount, int hp, boolean mine)
+    {
+        hp(npc, hp);
+        tracker.onHit(npc, amount, mine);
+    }
+
+    @Test public void withoutATargetTheLastEnemyHitIsShown()
+    {
+        NPC cow = npc("Cow"), rat = npc("Rat"), imp = npc("Imp");
+        when(client.getGameCycle()).thenReturn(cycle);
         on(null);
-        hp(cow, 10);
-        tracker.onHit(cow, 5);
+        // Somebody else's cannon.
+        hit(cow, 5, 25, false);
+        tracker.update();
+        shows("-");
+        hit(cow, 5, 20, true);
+        tracker.update();
+        shows("Cow 20");
+        hitFrom(25);
+        hit(rat, 3, 27, true);
+        tracker.update();
+        shows("Rat 27");
+        // Without more hits it keeps its health until the time is up, counted from the last hit.
+        ticks(HOLD - 1);
+        shows("Rat 27");
+        hit(rat, 3, 24, true);
+        tracker.update();
+        ticks(HOLD - 1);
+        shows("Rat 24");
+        tracker.update();
+        shows("-");
+        // Killed in one hit.
+        hit(imp, 30, 0, true);
+        kill(imp);
+        tracker.update();
+        shows("Imp 0");
+        hitFrom(30);
+        ticks(HOLD);
+        shows("-");
+    }
+
+    @Test public void anAttackOnAGroupStaysWithTheSameEnemy()
+    {
+        NPC cow = npc("Cow"), rat = npc("Rat"), imp = npc("Imp");
+        on(null);
+        hit(rat, 1, 29, true);
+        tracker.update();
+        for (NPC[] order : new NPC[][]{{cow, rat, imp}, {rat, imp, cow}, {imp, cow, rat}})
+        {
+            for (NPC npc : order) hit(npc, 1, 20, true);
+            tracker.update();
+            shows("Rat 20");
+        }
+        // Once it isn't hit anymore, the others get their turn.
+        hit(cow, 1, 19, true);
+        tracker.update();
+        shows("Cow 19");
+    }
+
+    @Test public void theTargetComesFirstOnceTheFightStarts()
+    {
+        NPC cow = npc("Cow"), rat = npc("Rat"), banker = npc("Banker");
+        // Clicked, but not hit yet. The same goes for talking to someone.
+        for (NPC other : new NPC[]{cow, banker})
+        {
+            tracker.clear();
+            on(other);
+            hit(rat, 5, 25, true);
+            tracker.update();
+            shows("Rat 25");
+        }
+        fight(cow, 28);
+        shows("Cow 28");
+        hit(rat, 5, 20, true);
+        tracker.update();
+        shows("Cow 28");
+        // A dead target gives way when the player is no longer on it.
+        kill(cow);
+        hit(rat, 5, 15, true);
+        tracker.update();
+        shows("Cow 0");
+        on(null);
+        hit(rat, 5, 10, true);
+        tracker.update();
+        shows("Rat 10");
+    }
+
+    @Test public void hitsNeverBringUpPlayersVanguardsBoatsOrBossesWithTheGamesBar()
+    {
+        Player other = mock(Player.class);
+        when(other.getName()).thenReturn("Rival");
+        hp(other, 20);
+        NPC vanguard = npc("Vanguard"), boat = npc("null"), boss = boss(77);
+        when(client.getVarpValue(VarPlayerID.HPBAR_HUD_NPC)).thenReturn(77);
+        on(null);
+        for (Actor actor : new Actor[]{other, vanguard, boat, boss})
+        {
+            hp(actor, 20);
+            tracker.onHit(actor, 5, true);
+            tracker.update();
+            shows("-");
+        }
+        // They don't hide an enemy that was hit along with them.
+        NPC cow = npc("Cow");
+        hit(cow, 5, 25, true);
+        for (Actor actor : new Actor[]{other, vanguard, boss}) tracker.onHit(actor, 5, true);
+        tracker.update();
+        shows("Cow 25");
+        // The game's bar can come a moment later.
+        when(client.getVarpValue(VarPlayerID.HPBAR_HUD_NPC)).thenReturn(-1);
+        hit(boss, 5, 20, true);
+        tracker.update();
+        shows("Boss 20");
+        when(client.getVarpValue(VarPlayerID.HPBAR_HUD_NPC)).thenReturn(77);
         tracker.update();
         shows("-");
     }
