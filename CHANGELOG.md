@@ -4,6 +4,9 @@
 
 ## 1.0.3
 
+- New **Style** setting: Thin, Modern or Native, which has the layout of the game's own boss bar. Thin is still the default.
+- New **Health display** setting: Hitpoints, Percent, Both or None. It replaces the three health checkboxes.
+- Shorter settings menu. Saved settings carry over, but only current or only max health now shows both.
 - The text has a black outline, so it stays readable on snow and other bright places.
 - The percentage is now in parentheses after the health: 24/35 (68%). It is still off by default.
 - New README layout and screenshot.

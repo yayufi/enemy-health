@@ -51,6 +51,7 @@ public class EnemyHealthPlugin extends Plugin
     @Override
     protected void startUp()
     {
+        keepChoices();
         tracker = new TargetTracker(client, npcs);
         overlay = new BarOverlay(this, client, tracker, new BarStyle(config));
         overlays.add(overlay);
@@ -61,6 +62,29 @@ public class EnemyHealthPlugin extends Plugin
     protected void shutDown()
     {
         overlays.remove(overlay);
+    }
+
+    /** Up to 1.0.2, the look and each number had their own checkbox. Take those choices over once. */
+    private void keepChoices()
+    {
+        String current = take("showCurrentHealth"), max = take("showMaxHealth"), percent = take("showPercentage");
+        if ("false".equals(take("thinStyle"))) save("barStyle", Look.THICK);
+        if (current == null) return;
+        boolean hitpoints = current.equals("true") || "true".equals(max);
+        save("healthDisplay", "true".equals(percent) ? hitpoints ? HealthDisplay.BOTH : HealthDisplay.PERCENT
+            : hitpoints ? HealthDisplay.HITPOINTS : HealthDisplay.NONE);
+    }
+
+    private String take(String key)
+    {
+        String value = configs.getConfiguration(EnemyHealthConfig.GROUP, key);
+        if (value != null) configs.unsetConfiguration(EnemyHealthConfig.GROUP, key);
+        return value;
+    }
+
+    private <T> void save(String key, T value)
+    {
+        configs.setConfiguration(EnemyHealthConfig.GROUP, key, value);
     }
 
     // The target belongs to the client thread, so settings are applied there too.
@@ -101,6 +125,7 @@ public class EnemyHealthPlugin extends Plugin
     @Subscribe(priority = -1)
     public void onProfileChanged(ProfileChanged event)
     {
+        keepChoices();
         loadSettings();
     }
 

@@ -13,7 +13,7 @@ public class EnlargeTest
         BarStyle style = new BarStyle(new EnemyHealthConfig()
         {
             @Override public int barWidth() { return 155; }
-            @Override public boolean thinBars() { return true; }
+            @Override public Look barStyle() { return Look.THIN; }
         });
         BufferedImage bar = BarOverlay.paint(cow, TargetStrip.fill(cow, style, 0), style);
         assertSame(bar, BarOverlay.enlarge(bar, new Dimension(172, 36)));

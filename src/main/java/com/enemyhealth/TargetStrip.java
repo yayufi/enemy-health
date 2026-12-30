@@ -12,14 +12,16 @@ import net.runelite.client.ui.FontManager;
 final class TargetStrip
 {
     private static final int ROW = 36, THICK = 20, THICK_ROW = 32;
-    /** The empty space above a thick bar. */
+    /** The empty space above a thick bar or a box. */
     private static final int SPACE = 4;
     /** The empty space around a bar, both sides together. */
     static final int MARGIN = 17;
     private static final int NAME_X = 1, NAME_Y = 16;
     /** The room a thick bar leaves on both sides of what is inside it. */
     private static final int PADDING = 3;
-    private static final int WHITE = 0xfffef7;
+    /** The native box: its height, its left side, and the room beside and above the bar in it. */
+    private static final int BOX = 42, BOX_X = 5, INSET = 5, BAR_Y = 20, BAR = 17;
+    private static final int WHITE = 0xfffef7, BOX_TEXT = 0xeaeaea;
     private static final Font BOLD = FontManager.getRunescapeBoldFont();
 
     private TargetStrip() {}
@@ -27,11 +29,12 @@ final class TargetStrip
     /** Every enemy gets the same room, so nothing changes size during a fight. */
     static Dimension size(BarStyle style)
     {
-        return new Dimension(style.width + MARGIN, style.thick ? THICK_ROW : ROW);
+        return new Dimension(style.width + MARGIN, style.boxed ? BOX + 2 * SPACE : style.thick ? THICK_ROW : ROW);
     }
 
     private static int barWidth(BarStyle style)
     {
+        if (style.boxed) return style.width + 8 - 2 * INSET;
         return style.thick ? style.width + 2 * PADDING : style.width;
     }
 
@@ -53,26 +56,36 @@ final class TargetStrip
     static Point name(BarStyle style)
     {
         // The game's letters start one pixel in and end two above the line they are drawn on.
-        return new Point(9 + NAME_X + 1, NAME_Y - 2 + (style.thick ? SPACE : 0));
+        // A name in the middle of a box moves with its length, so a box keeps the spot of the other styles.
+        return new Point(9 + NAME_X + 1, NAME_Y - 2 + (style.boxed ? SPACE - 1 : style.thick ? SPACE : 0));
     }
 
-    private static String hp(TargetTracker.Entry target, int hp, BarStyle style)
-    {
-        if (!target.known()) return "";
-        return (style.currentHealth ? hp : "") + (style.maxHealth ? "/" + target.max : "");
-    }
-
-    /** The percentage, in parentheses after the health. */
-    private static String percent(TargetTracker.Entry target, int percent, BarStyle style)
+    private static String health(TargetTracker.Entry target, int hp, int percent, boolean max, BarStyle style)
     {
         // Without a known maximum, the percentage is the only reading there is.
-        if (!target.known()) return style.percentage || style.currentHealth ? percent + "%" : "";
-        if (!style.percentage) return "";
-        return style.currentHealth || style.maxHealth ? " (" + percent + "%)" : percent + "%";
+        if (!target.known()) return style.hitpoints || style.percentage ? percent + "%" : "";
+        if (!style.hitpoints) return style.percentage ? percent + "%" : "";
+        String most = max ? (style.boxed ? " / " : "/") + target.max : "";
+        return hp + most + (style.percentage ? " (" + percent + "%)" : "");
     }
 
     static void paint(Graphics2D g, TargetTracker.Entry target, Point fill, BarStyle style)
     {
+        FontMetrics bold = g.getFontMetrics(BOLD);
+        int room = style.boxed ? barWidth(style) : style.width - NAME_X;
+        // Decided by the longest numbers this enemy can show, so nothing moves as they change.
+        // Without enough room, the health that is left matters more than the most it can be.
+        boolean max = widest(bold, health(target, target.max, 100, true, style)) <= room;
+        int most = widest(bold, health(target, target.max, 100, max, style));
+        String health = health(target, target.hp, target.percent, max, style);
+        if (style.boxed)
+        {
+            box(g, fill, style);
+            String name = fit(bold, target.name, room);
+            text(g, name, middle(bold, name, style), SPACE + 15, BOX_TEXT);
+            text(g, health, middle(bold, health, style), SPACE + BAR_Y + 15, BOX_TEXT);
+            return;
+        }
         int x = 9, y = 0;
         if (style.thick)
         {
@@ -80,15 +93,14 @@ final class TargetStrip
             thickBar(g, x - PADDING, y + 1, barWidth(style), fill);
         }
         else bar(g, x, y + 21, barWidth(style), fill);
-        FontMetrics bold = g.getFontMetrics(BOLD);
-        // Make room for the longest numbers this enemy can show, so its name stays put as they change.
-        String most = hp(target, target.max, style), mostPercent = percent(target, 100, style);
-        int room = style.width - NAME_X;
-        if (!most.isEmpty() || !mostPercent.isEmpty()) room -= 5 + widest(bold, most) + bold.stringWidth(mostPercent);
-
-        String health = hp(target, target.hp, style) + percent(target, target.percent, style);
-        text(g, fit(bold, target.name, room), x + NAME_X, y + NAME_Y, WHITE);
+        text(g, fit(bold, target.name, most == 0 ? room : room - 5 - most), x + NAME_X, y + NAME_Y, WHITE);
         text(g, health, x + style.width + 1 - bold.stringWidth(health), y + NAME_Y, 0xfff8dc);
+    }
+
+    /** Where text starts to stand in the middle of the box. */
+    private static int middle(FontMetrics font, String text, BarStyle style)
+    {
+        return BOX_X + (int) Math.round((style.width + 8 - font.stringWidth(text)) / 2.0);
     }
 
     /** The width with every digit as wide as the widest one. */
@@ -145,6 +157,18 @@ final class TargetStrip
         box(g, x, y, n, 1, 0x4fa83c);
         box(g, x, y + h - 1, n, 1, 0x176722);
         box(g, x + n - 1, y, 1, h, 0x80cd58);
+    }
+
+    /** The layout of the game's own boss bar, in our colors. */
+    private static void box(Graphics2D g, Point fill, BarStyle style)
+    {
+        int x = BOX_X + INSET, y = SPACE + BAR_Y, w = barWidth(style);
+        box(g, BOX_X, SPACE, style.width + 8, BOX, 0x191511);
+        box(g, BOX_X + 1, SPACE + 1, style.width + 6, BOX - 2, 0x3e3529);
+        box(g, x - 1, y - 1, w + 2, BAR + 2, 0x191511);
+        box(g, x, y, w, BAR, 0x691c18);
+        box(g, x, y, fill.y, BAR, 0xc79a1c);
+        box(g, x, y, fill.x, BAR, 0x1f7f2c);
     }
 
     private static void lowerEdge(Graphics2D g, int x, int y, int w)

@@ -9,11 +9,11 @@ Improved health overlay for enemies.
 
 <br>
 
-## Choose from two styles
+## Choose from three styles
 
 Shows recent damage inflicted.
 
-<p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin and Modern styles, with the last hit in yellow" width="765"></p>
+<p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin, Modern and Native styles, with the last hit in yellow" width="765"></p>
 
 <br>
 <br>

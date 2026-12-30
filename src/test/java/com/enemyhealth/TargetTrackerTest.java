@@ -463,12 +463,12 @@ public class TargetTrackerTest
 
     private static void draw(TargetTracker.Entry entry)
     {
-        for (boolean thick : new boolean[]{false, true})
+        for (Look look : Look.values())
         {
             BarStyle style = new BarStyle(new EnemyHealthConfig()
             {
-                @Override public boolean thinBars() { return !thick; }
-                @Override public boolean showPercentage() { return true; }
+                @Override public Look barStyle() { return look; }
+                @Override public HealthDisplay healthDisplay() { return HealthDisplay.BOTH; }
             });
             Point fill = entry == null ? null : TargetStrip.fill(entry, style, 0);
             assertNotNull(BarOverlay.paint(entry, fill, style));
