@@ -4,13 +4,19 @@
 
 Reads monsters and their health straight from the game, so new ones work on day one.
 
-<p><img src="docs/Unicorn.png" alt="Fighting a Unicorn, with its name and 9/19 health in the Thin overlay above the chat" width="765"></p>
+<p><img src="docs/Unicorn.png" alt="Fighting a Unicorn, with its name, 5/19 health and the last hit in yellow in the Thin overlay above the chat" width="765"></p>
+
+<br>
+<br>
 
 ## Choose from two styles
 
 Shows recent damage inflicted.
 
 <p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin and Modern styles, with the last hit in yellow" width="765"></p>
+
+<br>
+<br>
 
 ## Feedback and support
 
@@ -29,6 +35,8 @@ On Linux or macOS, run these from the project folder:
 ```
 
 </details>
+
+<br>
 
 ## License
 
