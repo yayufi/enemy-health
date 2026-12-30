@@ -4,7 +4,7 @@
 
 ## 1.0.4
 
-- Enemies hit by your cannon, barrage and other area attacks now show up too. Your current target still comes first.
+- Added support for cannons, barrage and other area attacks. Enemies you hit with them now appear in the overlay. Your current target still takes priority.
 
 ## 1.0.3
 
