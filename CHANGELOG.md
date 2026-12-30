@@ -6,7 +6,7 @@
 
 - Added Native style, resembling RuneLite's default overlay.
 - Added Style drop-down: Thin, Modern and Native. Thin remains the default.
-- Added Health display drop-down: Hitpoints, Percent, Both and None. Hitpoints is the default and shows current and max health.
+- Added Health display drop-down: Hitpoints, Percent, Both and None. Hitpoints is the default, showing current and max health.
 - Added a black outline to all text for better readability on snow and other bright areas.
 - Percentage is now shown in parentheses: 24/35 (68%).
 - Reorganized the settings menu to match Boss Health. Saved settings carry over.
