@@ -1,12 +1,12 @@
 # <img src="icon.png" alt="" width="48" height="32"> Enemy Health
 
-**Improved health overlay for enemies.**
+Improved health overlay for enemies.
 
-Reads monsters and their health straight from the game, so new ones work on day one.
+<p><img src="docs/Unicorn.png" alt="Fighting a Unicorn, with its name, 5/19 health and the last hit in yellow in the Thin overlay above the chat" width="765"><br>
+<em>Reads monsters and their health straight from the game, so new ones work on day one.</em></p>
 
-<p><img src="docs/Unicorn.png" alt="Fighting a Unicorn, with its name, 5/19 health and the last hit in yellow in the Thin overlay above the chat" width="765"></p>
+[Patch notes](#patch-notes)
 
-<br>
 <br>
 
 ## Choose from two styles
@@ -43,3 +43,5 @@ On Linux or macOS, run these from the project folder:
 Enemy Health's source code is licensed under the [BSD 2-Clause license](LICENSE). The Gradle wrapper has its own [license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
 
 > Created using intellectual property belonging to Jagex Limited under the terms of Jagex's Fan Content Policy. This content is not endorsed by or affiliated with Jagex.
+
+<a id="patch-notes"></a>[All patch notes](CHANGELOG.md)
