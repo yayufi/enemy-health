@@ -15,7 +15,9 @@ Shows recent damage inflicted.
 
 <p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin and Modern styles, with the last hit in yellow" width="765"></p>
 
-Coming soon.
+<br>
+
+Coming soon:
 
 <p><img src="docs/Coming-soon.png" alt="The same Hill Giant in a box, with its name above the bar and 24 / 35 health inside it" width="765"></p>
 
