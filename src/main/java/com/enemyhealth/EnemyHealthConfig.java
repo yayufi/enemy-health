@@ -65,7 +65,7 @@ public interface EnemyHealthConfig extends Config
     }
 
     @ConfigItem(position = 4, section = GENERAL, keyName = "healthDisplay", name = "Health display",
-        description = "Hitpoints: 24/35<br>Percent: 68%<br>Both: 24/35 (68%)<br>None: No numbers.")
+        description = "")
     default HealthDisplay healthDisplay()
     {
         return HealthDisplay.HITPOINTS;
