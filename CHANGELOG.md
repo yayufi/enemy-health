@@ -4,7 +4,6 @@
 
 ## 1.0.3
 
-- Added Native style, resembling RuneLite's default overlay.
 - Added Style drop-down: Thin, Modern and Native. Thin remains the default.
 - Added Health display drop-down: Hitpoints, Percent, Both and None. Hitpoints is the default, showing current and max health.
 - Added a black outline to all text for better readability on snow and other bright areas.
