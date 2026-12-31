@@ -13,7 +13,7 @@ public interface EnemyHealthConfig extends Config
     String GROUP = "enemyhealth";
 
     @ConfigItem(position = 0, keyName = "showPreview", name = "Show preview",
-        description = "Shows a made-up enemy while you change the settings.")
+        description = "Shows a made-up enemy.")
     default boolean showPreview()
     {
         return false;
@@ -26,11 +26,13 @@ public interface EnemyHealthConfig extends Config
         return null;
     }
 
-    @ConfigSection(position = 2, name = "General settings", description = "How the overlay looks and what it shows.")
+    @ConfigSection(position = 2, name = "General settings", description = "Style, size and health.")
     String GENERAL = "general";
 
     @ConfigItem(position = 0, section = GENERAL, keyName = "barStyle", name = "Style",
-        description = "Changes the look of the overlay.")
+        description = "Native: Name above the bar, health inside.<br>"
+            + "Modern: Name and health inside the bar.<br>"
+            + "Thin: Name and health above the bar.")
     default Look barStyle()
     {
         return Look.THIN;
@@ -40,7 +42,7 @@ public interface EnemyHealthConfig extends Config
     @Range(min = BarStyle.MIN_WIDTH, max = BarStyle.MAX_WIDTH)
     @Units(Units.PIXELS)
     @ConfigItem(position = 1, section = GENERAL, keyName = "width", name = "Width",
-        description = "Makes the overlay wider or narrower.")
+        description = "More width fits longer names.")
     default int barWidth()
     {
         return BarStyle.STANDARD_WIDTH;
@@ -49,7 +51,7 @@ public interface EnemyHealthConfig extends Config
     @Range(min = BarStyle.MIN_SCALE, max = BarStyle.MAX_SCALE)
     @Units(Units.PERCENT)
     @ConfigItem(position = 2, section = GENERAL, keyName = "scale", name = "Scale",
-        description = "Makes everything bigger, text included.")
+        description = "Text gets bigger too.")
     default int scale()
     {
         return BarStyle.MIN_SCALE;
@@ -63,14 +65,14 @@ public interface EnemyHealthConfig extends Config
     }
 
     @ConfigItem(position = 4, section = GENERAL, keyName = "healthDisplay", name = "Health display",
-        description = "Changes how the health is shown.")
+        description = "")
     default HealthDisplay healthDisplay()
     {
         return HealthDisplay.HITPOINTS;
     }
 
     @ConfigItem(position = 5, section = GENERAL, keyName = "showRecentDamage", name = "Show recent damage",
-        description = "Highlights the health the enemy just lost.")
+        description = "Shows the last hit in yellow.")
     default boolean showRecentDamage()
     {
         return true;
@@ -79,7 +81,7 @@ public interface EnemyHealthConfig extends Config
     @Range(min = 0, max = Integer.MAX_VALUE)
     @Units(Units.SECONDS)
     @ConfigItem(position = 6, section = GENERAL, keyName = "fadeTimer", name = "Fade timer",
-        description = "How long an enemy stays after the fight, or 0 to keep it.")
+        description = "Hides the enemy after the fight.<br>0 keeps it on screen.")
     default int fadeTimer()
     {
         return TargetTracker.DEFAULT_SECONDS;
