@@ -9,6 +9,7 @@
 - Added a black outline to all text for better readability on snow and other bright areas.
 - Percentage is now shown in parentheses: 24/35 (68%).
 - Reorganized the settings menu. Saved settings carry over.
+- Shortened the hover texts in the settings.
 - Current and max health can no longer be shown separately. Players who used only one will now see both.
 - Updated the README with a new layout, screenshot and patch notes.
 
