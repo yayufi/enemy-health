@@ -1,10 +1,8 @@
 package com.enemyhealth;
 
-/** What the bar looks like. */
+/** What the overlay looks like. */
 public enum Look
 {
-    /** A box with the name above the health. */
-    NATIVE("Native"),
     /** A high bar with everything inside. */
     THICK("Modern"),
     /** A slim bar with the name above it. */

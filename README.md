@@ -9,11 +9,17 @@ Improved health overlay for enemies.
 
 <br>
 
-## Choose from three styles
+## Choose from two styles
 
 Shows recent damage inflicted.
 
-<p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin, Modern and Native styles, with the last hit in yellow" width="765"></p>
+<p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin and Modern styles, with the last hit in yellow" width="765"></p>
+
+<br>
+
+## Coming soon: Native style
+
+<p><img src="docs/Native.png" alt="A Hill Giant at 24/35 health in the Native style, a box with the name above the health" width="765"></p>
 
 <br>
 <br>

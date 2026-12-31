@@ -4,12 +4,11 @@
 
 ## 1.0.3
 
-- Added Style drop-down: Thin, Modern and Native. Thin remains the default.
+- Added Style drop-down: Thin and Modern. Thin remains the default.
 - Added Health display drop-down: Hitpoints, Percent, Both and None. Hitpoints is the default, showing current and max health.
-- Added a black outline to all text for better readability on snow and other bright areas.
-- Percentage is now shown in parentheses: 24/35 (68%).
 - Reorganized the settings menu. Saved settings carry over.
 - Shortened the hover texts in the settings.
+- Percentage is now shown in parentheses: 24/35 (68%).
 - Current and max health can no longer be shown separately. Players who used only one will now see both.
 - Updated the README with a new layout, screenshot and patch notes.
 

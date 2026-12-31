@@ -13,7 +13,7 @@ public interface EnemyHealthConfig extends Config
     String GROUP = "enemyhealth";
 
     @ConfigItem(position = 0, keyName = "showPreview", name = "Show preview",
-        description = "Shows a made-up enemy.")
+        description = "Shows a made-up enemy while you change the settings.")
     default boolean showPreview()
     {
         return false;
@@ -26,23 +26,20 @@ public interface EnemyHealthConfig extends Config
         return null;
     }
 
-    @ConfigSection(position = 2, name = "General settings", description = "Style, size and health.")
+    @ConfigSection(position = 2, name = "General settings", description = "How the overlay looks and what it shows.")
     String GENERAL = "general";
 
     @ConfigItem(position = 0, section = GENERAL, keyName = "barStyle", name = "Style",
-        description = "Native: Name above the bar, health inside.<br>"
-            + "Modern: Name and health inside the bar.<br>"
-            + "Thin: Name and health above the bar.")
+        description = "Changes the look of the overlay.")
     default Look barStyle()
     {
-        return Look.THIN;
+        return thinBars() ? Look.THIN : Look.THICK;
     }
 
-    // RuneLite saved the wider default of 1.0.1 for everyone as "barWidth", so this has its own key.
     @Range(min = BarStyle.MIN_WIDTH, max = BarStyle.MAX_WIDTH)
     @Units(Units.PIXELS)
     @ConfigItem(position = 1, section = GENERAL, keyName = "width", name = "Width",
-        description = "More width fits longer names.")
+        description = "Makes the overlay wider or narrower.")
     default int barWidth()
     {
         return BarStyle.STANDARD_WIDTH;
@@ -51,7 +48,7 @@ public interface EnemyHealthConfig extends Config
     @Range(min = BarStyle.MIN_SCALE, max = BarStyle.MAX_SCALE)
     @Units(Units.PERCENT)
     @ConfigItem(position = 2, section = GENERAL, keyName = "scale", name = "Scale",
-        description = "Text gets bigger too.")
+        description = "Makes everything bigger, text included.")
     default int scale()
     {
         return BarStyle.MIN_SCALE;
@@ -65,14 +62,18 @@ public interface EnemyHealthConfig extends Config
     }
 
     @ConfigItem(position = 4, section = GENERAL, keyName = "healthDisplay", name = "Health display",
-        description = "")
+        description = "Changes how the health is shown.")
     default HealthDisplay healthDisplay()
     {
-        return HealthDisplay.HITPOINTS;
+        if (showCurrentHealth() || showMaxHealth())
+        {
+            return showPercentage() ? HealthDisplay.BOTH : HealthDisplay.HITPOINTS;
+        }
+        return showPercentage() ? HealthDisplay.PERCENT : HealthDisplay.NONE;
     }
 
     @ConfigItem(position = 5, section = GENERAL, keyName = "showRecentDamage", name = "Show recent damage",
-        description = "Shows the last hit in yellow.")
+        description = "Highlights the health the enemy just lost.")
     default boolean showRecentDamage()
     {
         return true;
@@ -81,9 +82,34 @@ public interface EnemyHealthConfig extends Config
     @Range(min = 0, max = Integer.MAX_VALUE)
     @Units(Units.SECONDS)
     @ConfigItem(position = 6, section = GENERAL, keyName = "fadeTimer", name = "Fade timer",
-        description = "Hides the enemy after the fight.<br>0 keeps it on screen.")
+        description = "How long the enemy stays after the fight, or 0 to keep it.")
     default int fadeTimer()
     {
         return TargetTracker.DEFAULT_SECONDS;
+    }
+
+    // The checkboxes of 1.0.2. What a player chose there decides the defaults of Style and Health display.
+    @ConfigItem(keyName = "thinStyle", name = "Thin style", description = "", hidden = true)
+    default boolean thinBars()
+    {
+        return true;
+    }
+
+    @ConfigItem(keyName = "showCurrentHealth", name = "Show current health", description = "", hidden = true)
+    default boolean showCurrentHealth()
+    {
+        return true;
+    }
+
+    @ConfigItem(keyName = "showMaxHealth", name = "Show max health", description = "", hidden = true)
+    default boolean showMaxHealth()
+    {
+        return true;
+    }
+
+    @ConfigItem(keyName = "showPercentage", name = "Show percentage", description = "", hidden = true)
+    default boolean showPercentage()
+    {
+        return false;
     }
 }
