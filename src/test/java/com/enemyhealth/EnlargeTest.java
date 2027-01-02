@@ -15,7 +15,7 @@ public class EnlargeTest
             @Override public int barWidth() { return 155; }
             @Override public Look barStyle() { return Look.THIN; }
         });
-        BufferedImage bar = BarOverlay.paint(cow, TargetStrip.fill(cow, style, 0), style);
+        BufferedImage bar = BarOverlay.paint(cow, TargetStrip.fill(cow, style, 0), style, null);
         assertSame(bar, BarOverlay.enlarge(bar, new Dimension(172, 36)));
         for (int times = 2; times <= 3; times++)
         {

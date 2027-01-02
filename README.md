@@ -9,38 +9,20 @@ Improved health overlay for enemies.
 
 <br>
 
-## Choose from two styles
+## Choose from three styles
 
 Shows recent damage inflicted.
 
-<p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin and Modern styles, with the last hit in yellow" width="765"></p>
-
-<br>
-
-Coming soon:
-
-<p><img src="docs/Coming-soon.png" alt="The same Hill Giant in a box, with its name above the bar and 24 / 35 health inside it" width="765"></p>
+<p><img src="docs/Styles.png" alt="The same Hill Giant at 24/35 health in the Thin, Modern and Native styles, with the last hit in yellow" width="765"></p>
 
 <br>
 <br>
 
-## Feedback and support
+## Feedback
 
-Found a bug or have an idea? Message **yayufi** on Discord or **Yayufi** in game.
+Found a bug or have an idea? Message yayufi on Discord or Yayufi in game.
 
-<details>
-<summary>Build and run locally</summary>
-
-Use JDK 17 or 21. On Windows, run **Launch-Enemy-Health.cmd** to open the development client or **Test-Enemy-Health.cmd** to build and test without logging in.
-
-On Linux or macOS, run these from the project folder:
-
-```sh
-./gradlew -PruneLiteVersion=1.13.10 clean build
-./gradlew -PruneLiteVersion=1.13.10 run
-```
-
-</details>
+To build Enemy Health yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <br>
 

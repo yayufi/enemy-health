@@ -2,6 +2,15 @@
 
 [Back to Enemy Health](README.md)
 
+## 1.0.4
+
+- Added Native style, resembling the game's own health bar. Thin remains the default.
+- Native style matches your resource pack's background.
+- Thin style's text now has a black outline, so it stays readable on snow.
+- Style drop-down is now ordered Thin, Modern and Native.
+- Shortened the hover texts in the settings.
+- Updated the README with a new picture of the styles.
+
 ## 1.0.3
 
 - Added Style drop-down: Thin and Modern. Thin remains the default.
@@ -26,12 +35,12 @@
 ## 1.0.1
 
 - Thicker health bar with the name and health inside it, now the default.
-- **Thin bars** brings back the slimmer bar from 1.0.0. Off by default.
-- **Show preview** displays sample enemies while you move or size the bar. Off by default.
+- Thin bars brings back the slimmer bar from 1.0.0. Off by default.
+- Show preview displays sample enemies while you move or size the bar. Off by default.
 - Red outline around your current enemy when more than one thick bar is on screen.
 - Only your current enemy has a sword.
 - Names and health are now in bold.
-- New installs show 1 enemy instead of 3, and **Bar width** starts at 220 instead of 155. Saved settings carry over.
+- New installs show 1 enemy instead of 3, and Bar width starts at 220 instead of 155. Saved settings carry over.
 - Boarding a boat no longer shows a health bar named "null".
 
 ## 1.0.0

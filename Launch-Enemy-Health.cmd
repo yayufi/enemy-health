@@ -19,9 +19,9 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Enemy Health 1.0.3 - development client
-echo New in 1.0.3: a new settings menu, with drop-downs for Style and Health display.
-echo Set Health display to Both for the percentage, and tick Show preview to try the styles.
+echo Enemy Health 1.0.4 - development client
+echo New in 1.0.4: the Native style, which follows your resource pack, and a black outline on Thin's text.
+echo Tick Show preview to try the styles without a fight.
 echo The overlay steps aside for bosses that have their own health bar in the game.
 echo The overlay starts above the chat, on the right. If you moved it, the name stays where you put it.
 echo Hold Alt and drag to move the overlay. Hold Alt and right-click to put it back above the chat.

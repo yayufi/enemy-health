@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 
 public class TargetStripTest
 {
-    private static final int CELL = 172, WHITE = 0xfffffef7;
+    private static final int CELL = 172, WHITE = 0xfffffef7, HEALTH = 0xfffff8dc, BOX_TEXT = 0xffeaeaea;
 
     private static TargetTracker.Entry entry(String name, int hp, int max)
     {
@@ -16,14 +16,14 @@ public class TargetStripTest
 
     private static BarStyle style(int width)
     {
-        return style(width, HealthDisplay.HITPOINTS);
+        return style(Look.THIN, width, HealthDisplay.HITPOINTS);
     }
 
-    private static BarStyle style(int width, HealthDisplay display)
+    private static BarStyle style(Look look, int width, HealthDisplay display)
     {
         return new BarStyle(new EnemyHealthConfig()
         {
-            @Override public Look barStyle() { return Look.THIN; }
+            @Override public Look barStyle() { return look; }
             @Override public int barWidth() { return width; }
             @Override public HealthDisplay healthDisplay() { return display; }
         });
@@ -31,7 +31,7 @@ public class TargetStripTest
 
     private static BufferedImage paint(TargetTracker.Entry target, BarStyle style)
     {
-        return BarOverlay.paint(target, target == null ? null : TargetStrip.fill(target, style, 0), style);
+        return BarOverlay.paint(target, target == null ? null : TargetStrip.fill(target, style, 0), style, null);
     }
 
     private static BufferedImage draw(TargetTracker.Entry target)
@@ -72,7 +72,7 @@ public class TargetStripTest
         {
             for (int width : new int[]{BarStyle.MIN_WIDTH, BarStyle.STANDARD_WIDTH, BarStyle.MAX_WIDTH})
             {
-                BufferedImage image = paint(target, style(width, HealthDisplay.BOTH));
+                BufferedImage image = paint(target, style(Look.THIN, width, HealthDisplay.BOTH));
                 assertEquals(width + 17, image.getWidth());
                 // The whole green part, with only the outline beside it. Text stays inside too.
                 for (int x = 9; x < 9 + width; x++) assertNotEquals(0, image.getRGB(x, 25));
@@ -109,7 +109,7 @@ public class TargetStripTest
 
     private static BufferedImage numbers(TargetTracker.Entry target, HealthDisplay display)
     {
-        return paint(target, style(155, display));
+        return paint(target, style(Look.THIN, 155, display));
     }
 
     /** How much of the text line is used, right of the short name "Cow". */
@@ -133,15 +133,83 @@ public class TargetStripTest
         TargetTracker.Entry unknown = new TargetTracker.Entry("Cow", -1, -1, 62);
         assertTrue(used(numbers(unknown, HealthDisplay.HITPOINTS)) > 0);
         assertEquals(0, used(numbers(unknown, HealthDisplay.NONE)));
-        // Parentheses only come with a number in front of them.
-        assertEquals(used(numbers(unknown, HealthDisplay.PERCENT)), used(numbers(unknown, HealthDisplay.BOTH)));
+    }
+
+    @Test public void thePercentageIsOnlyInParenthesesAfterTheHealth()
+    {
+        TargetTracker.Entry cow = entry("Cow", 21, 30), unknown = new TargetTracker.Entry("Cow", -1, -1, 70);
+        // Alone it looks the same with and without a known maximum.
+        BufferedImage alone = numbers(cow, HealthDisplay.PERCENT);
+        assertTrue(same(alone, numbers(unknown, HealthDisplay.PERCENT)));
+        assertTrue(same(alone, numbers(unknown, HealthDisplay.BOTH)));
+        // The parentheses push the number away from the edge.
+        int right = CELL - 9;
+        BufferedImage both = numbers(cow, HealthDisplay.BOTH);
+        assertFalse(same(alone.getSubimage(right - 20, 0, 20, 20), both.getSubimage(right - 20, 0, 20, 20)));
+    }
+
+    /** With hardly any room, the most health an enemy can have goes first. */
+    @Test public void hugeNumbersFitInEveryStyle()
+    {
+        for (Look look : Look.values())
+        {
+            BufferedImage image = paint(entry("Boss", 15_000, 15_000), style(look, BarStyle.MIN_WIDTH, HealthDisplay.BOTH));
+            assertEquals(137, image.getWidth());
+            assertTrue(empty(image, 0, 5));
+            assertTrue(empty(image, 9 + BarStyle.MIN_WIDTH + 4, image.getWidth()));
+            // Another maximum changes nothing, because only the health that is left is on screen.
+            assertTrue(same(image, paint(new TargetTracker.Entry("Boss", 15_000, 15_000_000, 100),
+                style(look, BarStyle.MIN_WIDTH, HealthDisplay.BOTH))));
+        }
+    }
+
+    /** Whether the same text is in the same spot. The bars themselves can differ. */
+    private static boolean same(BufferedImage a, BufferedImage b)
+    {
+        for (int x = 0; x < a.getWidth(); x++)
+        {
+            for (int y = 0; y < a.getHeight(); y++) if (text(a.getRGB(x, y)) != text(b.getRGB(x, y))) return false;
+        }
+        return true;
+    }
+
+    private static boolean text(int rgb)
+    {
+        return rgb == WHITE || rgb == HEALTH || rgb == BOX_TEXT;
+    }
+
+    @Test public void everyLetterHasAShadowAndOnlyThinOnesAnOutline()
+    {
+        for (Look look : Look.values())
+        {
+            BufferedImage image = paint(entry("Abyssal demon", 21, 30), style(look, 155, HealthDisplay.BOTH));
+            int letters = 0, bare = 0;
+            for (int x = 9; x < CELL - 1; x++)
+            {
+                for (int y = 1; y < image.getHeight() - 1; y++)
+                {
+                    int rgb = image.getRGB(x, y);
+                    if (!text(rgb)) continue;
+                    letters++;
+                    int shadow = image.getRGB(x + 1, y + 1);
+                    assertTrue(x + "," + y, shadow == rgb || shadow == 0xff000000);
+                    for (int[] next : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}})
+                    {
+                        int beside = image.getRGB(x + next[0], y + next[1]);
+                        if (beside != rgb && beside != 0xff000000) bare++;
+                    }
+                }
+            }
+            assertTrue(letters > 200);
+            assertEquals(look == Look.THIN, bare == 0);
+        }
     }
 
     @Test public void aLongNameIsCutBeforeThePercentageIs()
     {
         TargetTracker.Entry king = entry("Eldric the Ice King", 367, 600), cow = entry("Cow", 367, 600);
         BufferedImage with = numbers(king, HealthDisplay.BOTH), without = numbers(king, HealthDisplay.HITPOINTS);
-        int nameWith = Integer.parseInt(name(with.getSubimage(0, 0, CELL - 60, 20)).split("-")[1]), nameWithout = Integer.parseInt(name(without).split("-")[1]);
+        int nameWith = Integer.parseInt(name(with.getSubimage(0, 0, CELL - 40, 20)).split("-")[1]), nameWithout = Integer.parseInt(name(without).split("-")[1]);
         assertTrue(nameWith < nameWithout);
         // The last 30 pixels hold the percentage, the same one that a short name gets.
         BufferedImage expected = numbers(cow, HealthDisplay.BOTH);
@@ -166,16 +234,6 @@ public class TargetStripTest
         for (int x = 9; x < 50; x++) for (int y = 0; y < 19; y++) assertEquals(whole.getRGB(x, y), cut.getRGB(x, y));
     }
 
-    private static BarStyle thick(boolean thick)
-    {
-        return new BarStyle(new EnemyHealthConfig()
-        {
-            @Override public int barWidth() { return 155; }
-            @Override public HealthDisplay healthDisplay() { return HealthDisplay.BOTH; }
-            @Override public Look barStyle() { return thick ? Look.THICK : Look.THIN; }
-        });
-    }
-
     /** The first column and the last row with this color, so a name's bottom-left corner. */
     private static String corner(BufferedImage image, int color)
     {
@@ -198,7 +256,7 @@ public class TargetStripTest
         for (TargetTracker.Entry target : new TargetTracker.Entry[]{entry("Cow", 0, 8), entry("Cow", 8, 8),
             entry("Cow", 3, 8).hitFrom(1, 0), entry("Eldric the Ice King", 367, 600)})
         {
-            BufferedImage image = paint(target, thick(true));
+            BufferedImage image = paint(target, style(Look.THICK, 155, HealthDisplay.BOTH));
             assertEquals(CELL, image.getWidth());
             assertEquals(32, image.getHeight());
             // One solid block from edge to edge, and nothing outside it.
@@ -215,15 +273,49 @@ public class TargetStripTest
         }
     }
 
-    @Test public void bothStylesReportWhereTheNameIs()
+    @Test public void theNativeBoxHasTheNameAboveTheHealthInTheMiddle()
+    {
+        for (int width : new int[]{BarStyle.MIN_WIDTH, 155, BarStyle.STANDARD_WIDTH, BarStyle.MAX_WIDTH})
+        {
+            for (TargetTracker.Entry target : new TargetTracker.Entry[]{entry("Cow", 3, 8).hitFrom(1, 0),
+                entry("Eldric the Ice King", 367, 600), new TargetTracker.Entry("Imp", -1, -1, 62)})
+            {
+                BufferedImage image = paint(target, style(Look.NATIVE, width, HealthDisplay.BOTH));
+                assertEquals(width + 17, image.getWidth());
+                assertEquals(50, image.getHeight());
+                for (int y = 0; y < 50; y++)
+                {
+                    for (int x = 0; x < width + 17; x++)
+                    {
+                        assertEquals(x + "," + y, x >= 5 && x < width + 13 && y >= 4 && y < 46, image.getRGB(x, y) != 0);
+                    }
+                }
+                for (int[] line : new int[][]{{5, 22}, {24, 41}})
+                {
+                    int from = -1, to = -1;
+                    for (int x = 0; x < width + 17; x++)
+                    {
+                        for (int y = line[0]; y < line[1]; y++)
+                        {
+                            if (image.getRGB(x, y) != BOX_TEXT) continue;
+                            if (from < 0) from = x;
+                            to = x;
+                        }
+                    }
+                    assertTrue(target.name + width, from >= 9 && Math.abs(from + to - (width + 17)) <= 4);
+                }
+            }
+        }
+    }
+
+    @Test public void theOtherStylesReportWhereTheNameIs()
     {
         TargetTracker.Entry cow = entry("Cow", 3, 8);
-        BarStyle thin = thick(false), thick = thick(true);
+        BarStyle thin = style(Look.THIN, 155, HealthDisplay.BOTH), thick = style(Look.THICK, 155, HealthDisplay.BOTH);
         Point before = TargetStrip.name(thin), after = TargetStrip.name(thick);
         String name = corner(paint(cow, thin), WHITE);
         int x = Integer.parseInt(name.split(",")[0]) + after.x - before.x;
         int y = Integer.parseInt(name.split(",")[1]) + after.y - before.y;
-        // The percentage is white too, but further right and no lower.
         assertEquals(x + "," + y, corner(paint(cow, thick), WHITE));
     }
 
@@ -236,7 +328,7 @@ public class TargetStripTest
             @Override public int barWidth() { return 155; }
             @Override public boolean showRecentDamage() { return damage; }
         });
-        BufferedImage image = BarOverlay.paint(target, TargetStrip.fill(target, style, cycle), style);
+        BufferedImage image = BarOverlay.paint(target, TargetStrip.fill(target, style, cycle), style, null);
         int green = 0, yellow = 0, red = 0;
         for (int x = 9; x < 9 + style.width; x++)
         {

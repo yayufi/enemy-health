@@ -471,7 +471,7 @@ public class TargetTrackerTest
                 @Override public HealthDisplay healthDisplay() { return HealthDisplay.BOTH; }
             });
             Point fill = entry == null ? null : TargetStrip.fill(entry, style, 0);
-            assertNotNull(BarOverlay.paint(entry, fill, style));
+            assertNotNull(BarOverlay.paint(entry, fill, style, null));
         }
     }
 

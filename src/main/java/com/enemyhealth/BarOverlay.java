@@ -7,6 +7,8 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.Objects;
 import net.runelite.api.Client;
+import net.runelite.api.SpritePixels;
+import net.runelite.api.gameval.SpriteID;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
@@ -28,6 +30,8 @@ final class BarOverlay extends Overlay
     private BufferedImage image;
     private TargetTracker.Entry painted;
     private Point filled;
+    /** The resource pack's picture behind the game's own boss bar, or null. */
+    private SpritePixels pack;
 
     BarOverlay(EnemyHealthPlugin plugin, Client client, TargetTracker tracker, BarStyle style)
     {
@@ -77,10 +81,12 @@ final class BarOverlay extends Overlay
         if (style.preview && now == null) now = PREVIEW;
         Point fill = now == null ? null : TargetStrip.fill(now, style, client.getGameCycle());
         Dimension size = scaled();
+        SpritePixels box = client.getSpriteOverrides().get(SpriteID.TRADEBACKING_DARK);
         // Entries never change, so the same object and fill mean the same picture.
-        if (image == null || painted != now || !Objects.equals(filled, fill))
+        if (image == null || painted != now || !Objects.equals(filled, fill) || pack != box)
         {
-            image = enlarge(paint(now, fill, style), size);
+            image = enlarge(paint(now, fill, style, box == null ? null : box.toBufferedImage()), size);
+            pack = box;
             painted = now;
             filled = fill;
         }
@@ -90,7 +96,7 @@ final class BarOverlay extends Overlay
     }
 
     /** The whole bar at its original size. */
-    static BufferedImage paint(TargetTracker.Entry now, Point fill, BarStyle style)
+    static BufferedImage paint(TargetTracker.Entry now, Point fill, BarStyle style, BufferedImage pack)
     {
         Dimension size = TargetStrip.size(style);
         BufferedImage bar = new BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB_PRE);
@@ -99,7 +105,7 @@ final class BarOverlay extends Overlay
         {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
             g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
-            if (now != null) TargetStrip.paint(g, now, fill, style);
+            if (now != null) TargetStrip.paint(g, now, fill, style, pack);
         }
         finally
         {

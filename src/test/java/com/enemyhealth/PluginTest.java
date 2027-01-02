@@ -14,12 +14,14 @@ import java.awt.image.BufferedImage;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.Set;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Hitsplat;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
+import net.runelite.api.SpritePixels;
 import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
@@ -29,6 +31,7 @@ import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InterfaceID.Toplevel;
 import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
+import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.chat.ChatMessageManager;
@@ -242,10 +245,54 @@ public class PluginTest
         {
             when(config.barStyle()).thenReturn(look);
             changed();
-            Rectangle home = home(197, look == Look.THICK ? 32 : 36);
+            Rectangle home = home(197, look == Look.NATIVE ? 50 : look == Look.THICK ? 32 : 36);
             assertTrue(home.contains(painted(frame())));
             assertEquals(home, overlay.getBounds());
         }
+    }
+
+    @Test public void nativeHasTheGamesTextAndTheBoxOfAResourcePack()
+    {
+        fight(1, 20);
+        NPC hydra = (NPC) player.getInteracting();
+        when(hydra.getName()).thenReturn("Alchemical Hydra");
+        post(new GameTick());
+        when(config.barStyle()).thenReturn(Look.NATIVE);
+        changed();
+        BufferedImage plain = frame();
+        Rectangle box = painted(plain);
+        assertEquals(new Dimension(163, 42), box.getSize());
+        // The game's own boss bar has its letters on these rows, with a shadow on one side only.
+        TreeSet<Integer> rows = new TreeSet<>();
+        for (int y = 0; y < box.height; y++)
+        {
+            for (int x = 1; x < box.width; x++)
+            {
+                int rgb = plain.getRGB(box.x + x, box.y + y), text = 0xffeaeaea;
+                if (rgb == 0xff000000) assertEquals(text, plain.getRGB(box.x + x - 1, box.y + y - 1));
+                if (rgb == text) rows.add(y);
+            }
+        }
+        assertEquals("5 16 24 31", rows.first() + " " + rows.lower(20) + " " + rows.higher(20) + " " + rows.last());
+
+        // A pack turned on or off in the middle of a fight shows right away, and only in the box.
+        BufferedImage red = new BufferedImage(7, 5, BufferedImage.TYPE_INT_ARGB);
+        for (int i = 0; i < 35; i++) red.setRGB(i % 7, i / 7, i == 0 ? 0xffffffff : 0xffaa0000);
+        SpritePixels sprite = mock(SpritePixels.class);
+        when(sprite.toBufferedImage()).thenReturn(red);
+        when(client.getSpriteOverrides()).thenReturn(Map.of(SpriteID.TRADEBACKING_DARK, sprite));
+        BufferedImage packed = frame();
+        for (int y = 0; y < box.height; y++)
+        {
+            for (int x = 0; x < box.width; x++)
+            {
+                int was = plain.getRGB(box.x + x, box.y + y);
+                int now = was != 0xff3e3529 ? was : (x - 1) % 7 == 0 && (y - 1) % 5 == 0 ? 0xffffffff : 0xffaa0000;
+                assertEquals(x + "," + y, now, packed.getRGB(box.x + x, box.y + y));
+            }
+        }
+        when(client.getSpriteOverrides()).thenReturn(Map.of());
+        assertEquals(0xff3e3529, frame().getRGB(box.x + 1, box.y + 1));
     }
 
     @Test public void startsAboveTheChatInTheFirstFrameAndStaysThere()
@@ -437,11 +484,17 @@ public class PluginTest
             changed();
             assertEquals(name, currentName());
         }
-        for (Look look : Look.values())
+        // The native name stands in the middle, but its line stays, and so does the name after it.
+        Point spot = overlay.name();
+        spot.translate(overlay.getBounds().x, overlay.getBounds().y);
+        for (Look look : new Look[]{Look.THICK, Look.THIN, Look.NATIVE, Look.THICK, Look.NATIVE, Look.THIN})
         {
             when(config.barStyle()).thenReturn(look);
             changed();
-            assertEquals(name, currentName());
+            Point at = overlay.name();
+            at.translate(overlay.getBounds().x, overlay.getBounds().y);
+            assertEquals(spot, at);
+            if (look != Look.NATIVE) assertEquals(name, currentName());
         }
 
         // Settings changed while the plugin is off, and then a restart.
