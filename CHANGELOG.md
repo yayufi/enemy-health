@@ -4,7 +4,7 @@
 
 ## 1.0.4
 
-- Added Native style, resembling the game's own health bar. Thin remains the default.
+- Added Native style for a more familiar look. Thin remains the default.
 - Native style matches your resource pack's background.
 - Thin style's text now has a black outline, so it stays readable on snow.
 - Style drop-down is now ordered Thin, Modern and Native.
