@@ -30,7 +30,7 @@ final class BarOverlay extends Overlay
     private BufferedImage image;
     private TargetTracker.Entry painted;
     private Point filled;
-    /** The resource pack's picture behind the game's own boss bar, or null. */
+    /** The resource pack's background for the native box, or null without one. */
     private SpritePixels pack;
 
     BarOverlay(EnemyHealthPlugin plugin, Client client, TargetTracker tracker, BarStyle style)

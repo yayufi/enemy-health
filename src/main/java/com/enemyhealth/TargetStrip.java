@@ -26,7 +26,7 @@ final class TargetStrip
     private static final int BOX = 42, BOX_X = 5, INSET = 5, BAR_Y = 20, BAR = 17;
     private static final int WHITE = 0xfffef7, BOX_TEXT = 0xeaeaea;
     private static final Font BOLD = FontManager.getRunescapeBoldFont();
-    /** The font of the game's own boss bar. */
+    /** The font in the native box. */
     private static final Font SMALL = FontManager.getRunescapeSmallFont();
 
     private TargetStrip() {}

@@ -7,7 +7,7 @@ public enum Look
     THIN("Thin"),
     /** A high bar with everything inside. */
     THICK("Modern"),
-    /** The layout of the game's own boss bar. */
+    /** A box with the name above the bar and the health inside the bar. */
     NATIVE("Native");
 
     private final String label;
