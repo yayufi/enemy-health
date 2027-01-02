@@ -22,8 +22,6 @@ Shows recent damage inflicted.
 
 Found a bug or have an idea? Message yayufi on Discord or Yayufi in game.
 
-To build Enemy Health yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
-
 <br>
 
 ## License
