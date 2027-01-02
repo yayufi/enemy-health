@@ -26,13 +26,11 @@ public interface EnemyHealthConfig extends Config
         return null;
     }
 
-    @ConfigSection(position = 2, name = "General settings", description = "Style, size and health.")
+    @ConfigSection(position = 2, name = "General settings", description = "How the overlay looks and what it shows.")
     String GENERAL = "general";
 
     @ConfigItem(position = 0, section = GENERAL, keyName = "barStyle", name = "Style",
-        description = "Thin: Name and health above the bar.<br>"
-            + "Modern: Name and health inside the bar.<br>"
-            + "Native: Name above the bar, health inside.")
+        description = "Changes the look of the overlay.")
     default Look barStyle()
     {
         return thinBars() ? Look.THIN : Look.THICK;
@@ -64,7 +62,7 @@ public interface EnemyHealthConfig extends Config
     }
 
     @ConfigItem(position = 4, section = GENERAL, keyName = "healthDisplay", name = "Health display",
-        description = "")
+        description = "Changes how the health is shown.")
     default HealthDisplay healthDisplay()
     {
         if (showCurrentHealth() || showMaxHealth())
@@ -84,7 +82,7 @@ public interface EnemyHealthConfig extends Config
     @Range(min = 0, max = Integer.MAX_VALUE)
     @Units(Units.SECONDS)
     @ConfigItem(position = 6, section = GENERAL, keyName = "fadeTimer", name = "Fade timer",
-        description = "Hides the enemy after the fight.<br>0 keeps it on screen.")
+        description = "How long the enemy stays after the fight, or 0 to keep it.")
     default int fadeTimer()
     {
         return TargetTracker.DEFAULT_SECONDS;

@@ -8,7 +8,7 @@
 - Native style matches your resource pack's background.
 - Thin style's text now has a black outline, so it stays readable on snow.
 - Style drop-down is now ordered Thin, Modern and Native.
-- Shortened the hover texts in the settings.
+- Shortened some of the hover texts in the settings.
 - Updated the README with a new picture of the styles.
 
 ## 1.0.3
